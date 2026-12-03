@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
+import HeroSlideshow from "@/app/components/HeroSlideshow";
 import { getProfileOnboardingState, getAccountHome, isAccountType } from "@/lib/onboarding";
 import { getProfileForUser } from "@/lib/queries/profiles";
 import { getJobListings } from "@/lib/queries/jobs";
@@ -123,14 +124,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                         </div>
 
                         <div className={styles.heroVisual}>
-                            <figure className={styles.heroImage}>
-                                <Image src="/hero/lance-anderson-QdAAasrZhdk-unsplash.jpg" alt="An angular glass and metal building beneath an open sky" fill priority sizes="(max-width: 760px) 100vw, (max-width: 1100px) 90vw, 47vw" />
-                                <figcaption>Ideas take shape in many ways.</figcaption>
-                            </figure>
-                            <figure className={styles.heroDetail}>
-                                <Image src="/hero/amir-hosseini-3cl6impBd_8-unsplash.jpg" alt="A close view of a modern building facade" fill sizes="(max-width: 760px) 72vw, 22vw" />
-                                <figcaption>Work worth sharing</figcaption>
-                            </figure>
+                            <HeroSlideshow />
                         </div>
                     </div>
                 </section>
