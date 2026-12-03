@@ -110,11 +110,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <section className={styles.hero} aria-labelledby="hero-title">
                     <div className={styles.heroInner}>
                         <div className={styles.heroCopy}>
-                            <div className={styles.brandStatement}>
-                                <span className={styles.creates}>CREATES.</span>
-                                <span className={styles.connects}>CONNECTS.</span>
-                                <span className={styles.builds}>BUILDS.</span>
-                            </div>
                             <h1 id="hero-title" className={styles.heroTitle}>
                                 <span>Showcase your <em>ideas.</em></span>
                                 <span>Share your <strong>projects.</strong></span>
