@@ -1,13 +1,20 @@
 .root {
     width: 100%;
+    outline: none;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.root:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
 }
 
 .stage {
     position: relative;
     width: 100%;
-    aspect-ratio: 1.5 / 1;
+    aspect-ratio: 3 / 2;
     overflow: hidden;
-    border: var(--stroke);
     background: var(--paper);
 }
 
@@ -40,106 +47,6 @@
     animation: fade-out 700ms ease forwards;
 }
 
-.bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-height: 48px;
-    padding-top: 12px;
-}
-
-.caption {
-    display: flex;
-    min-width: 0;
-    align-items: baseline;
-    gap: 12px;
-    margin: 0;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.4;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-}
-
-.caption > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.captionCount {
-    flex: 0 0 auto;
-    color: var(--ink);
-    font-weight: 700;
-}
-
-.controls,
-.indicators,
-.arrows {
-    display: flex;
-    align-items: center;
-}
-
-.controls {
-    flex: 0 0 auto;
-    gap: 12px;
-}
-
-.indicators {
-    gap: 6px;
-}
-
-.arrows {
-    gap: 8px;
-}
-
-.indicator,
-.navButton {
-    border: var(--stroke);
-    border-radius: 0;
-    background: var(--paper);
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-}
-
-.indicator {
-    width: 18px;
-    height: 18px;
-    padding: 0;
-}
-
-.indicator:hover,
-.navButton:hover {
-    background: var(--orange);
-}
-
-.indicatorActive {
-    background: var(--ink);
-}
-
-.indicatorActive:hover {
-    background: var(--ink);
-}
-
-.navButton {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    place-items: center;
-    padding: 0;
-    font-size: 16px;
-    line-height: 1;
-}
-
-.indicator:focus-visible,
-.navButton:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 3px;
-}
-
 .srOnly {
     position: absolute;
     width: 1px;
@@ -156,42 +63,11 @@
     to { opacity: 0; }
 }
 
-@media (max-width: 700px) {
-    .stage {
-        aspect-ratio: 1.25 / 1;
-    }
-
-    .bar {
-        flex-wrap: wrap;
-        gap: 10px;
-        padding-top: 10px;
-    }
-
-    .caption {
-        flex: 1 0 100%;
-    }
-
-    .controls {
-        width: 100%;
-        justify-content: space-between;
-        gap: 10px;
-    }
-
-    .indicator {
-        width: 22px;
-        height: 22px;
-    }
-
-    .navButton {
-        width: 44px;
-        height: 44px;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .incoming,
     .ready,
-    .outgoing {
+    .outgoing,
+    .outgoingFading {
         animation: none !important;
         transition: none !important;
     }

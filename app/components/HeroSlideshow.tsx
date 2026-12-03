@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import styles from "./HeroSlideshow.module.css";
 
@@ -40,6 +41,8 @@ const SLIDES = [
 const INTERVAL_MS = 4500;
 const TRANSITION_MS = 700;
 const RESUME_DELAY_MS = 6000;
+const SWIPE_THRESHOLD_PX = 45;
+const SWIPE_ANGLE_GUARD = 1.3;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 type State = {
@@ -97,6 +100,7 @@ export default function HeroSlideshow() {
     const [pausedUntil, setPausedUntil] = useState(0);
     const currentRef = useRef(0);
     const tokenRef = useRef(0);
+    const pointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
     const settleRef = useRef<number | null>(null);
     const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, getReducedMotionSnapshot, getServerReducedMotionSnapshot);
 
@@ -130,18 +134,38 @@ export default function HeroSlideshow() {
         setPausedUntil(Date.now() + RESUME_DELAY_MS);
     }, []);
 
-    const selectSlide = useCallback(
-        (index: number) => {
+    const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }, []);
+
+    const handlePointerUp = useCallback(
+        (event: ReactPointerEvent<HTMLDivElement>) => {
+            const start = pointerRef.current;
+            pointerRef.current = null;
+            if (!start || start.id !== event.pointerId) return;
+
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy) * SWIPE_ANGLE_GUARD) return;
+
             pauseAuto();
-            go(index);
+            go(nextIndex(currentRef.current, dx < 0 ? 1 : -1));
         },
         [go, pauseAuto],
     );
 
-    const stepSlide = useCallback(
-        (delta: number) => {
+    const handlePointerCancel = useCallback(() => {
+        pointerRef.current = null;
+    }, []);
+
+    const handleKeyDown = useCallback(
+        (event: ReactKeyboardEvent<HTMLDivElement>) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
             pauseAuto();
-            go(nextIndex(currentRef.current, delta));
+            go(nextIndex(currentRef.current, event.key === "ArrowLeft" ? -1 : 1));
         },
         [go, pauseAuto],
     );
@@ -172,7 +196,17 @@ export default function HeroSlideshow() {
     const incomingClass = [styles.incoming, state.outgoing === null || state.ready ? styles.ready : ""].filter(Boolean).join(" ");
 
     return (
-        <div className={styles.root} role="group" aria-roledescription="carousel" aria-label="Architectural paintings">
+        <div
+            className={styles.root}
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="Architectural paintings. Swipe or use the left and right arrow keys to change painting."
+            tabIndex={0}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onKeyDown={handleKeyDown}
+        >
             <div className={styles.stage}>
                 {state.outgoing !== null && (
                     <div className={`${styles.slide} ${styles.outgoing} ${state.ready ? styles.outgoingFading : ""}`} aria-hidden="true">
@@ -196,36 +230,6 @@ export default function HeroSlideshow() {
                         onLoad={() => markReady(state.token)}
                         onError={() => markReady(state.token)}
                     />
-                </div>
-            </div>
-
-            <div className={styles.bar}>
-                <p className={styles.caption}>
-                    <span className={styles.captionCount}>{String(state.current + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}</span>
-                    <span>{slide.caption}</span>
-                </p>
-
-                <div className={styles.controls}>
-                    <div className={styles.indicators} aria-label="Choose a painting">
-                        {SLIDES.map((item, index) => (
-                            <button
-                                key={item.src}
-                                type="button"
-                                className={`${styles.indicator} ${index === state.current ? styles.indicatorActive : ""}`}
-                                aria-label={`Go to painting ${index + 1}: ${item.caption}`}
-                                aria-current={index === state.current ? "true" : undefined}
-                                onClick={() => selectSlide(index)}
-                            />
-                        ))}
-                    </div>
-                    <div className={styles.arrows}>
-                        <button type="button" className={styles.navButton} aria-label="Previous painting" onClick={() => stepSlide(-1)}>
-                            <span aria-hidden="true">←</span>
-                        </button>
-                        <button type="button" className={styles.navButton} aria-label="Next painting" onClick={() => stepSlide(1)}>
-                            <span aria-hidden="true">→</span>
-                        </button>
-                    </div>
                 </div>
             </div>
 
