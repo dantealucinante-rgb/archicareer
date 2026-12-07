@@ -45,19 +45,22 @@ const SWIPE_THRESHOLD_PX = 45;
 const SWIPE_ANGLE_GUARD = 1.3;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
+type Direction = 1 | -1;
+
 type State = {
     current: number;
     outgoing: number | null;
     ready: boolean;
     token: number;
+    direction: Direction;
 };
 
 type Action =
-    | { type: "go"; index: number; reducedMotion: boolean; token: number }
+    | { type: "go"; index: number; direction: Direction; reducedMotion: boolean; token: number }
     | { type: "ready"; token: number }
     | { type: "settle"; token: number };
 
-const initialState: State = { current: 0, outgoing: null, ready: false, token: 0 };
+const initialState: State = { current: 0, outgoing: null, ready: false, token: 0, direction: 1 };
 
 function nextIndex(index: number, delta: number) {
     return (index + delta + SLIDES.length) % SLIDES.length;
@@ -68,9 +71,9 @@ function reducer(state: State, action: Action): State {
         case "go": {
             if (action.index === state.current && state.outgoing === null) return state;
             if (action.reducedMotion) {
-                return { current: action.index, outgoing: null, ready: true, token: action.token };
+                return { current: action.index, outgoing: null, ready: true, token: action.token, direction: action.direction };
             }
-            return { current: action.index, outgoing: state.current, ready: false, token: action.token };
+            return { current: action.index, outgoing: state.current, ready: false, token: action.token, direction: action.direction };
         }
         case "ready":
             return state.token === action.token && !state.ready ? { ...state, ready: true } : state;
@@ -101,32 +104,37 @@ export default function HeroSlideshow() {
     const currentRef = useRef(0);
     const tokenRef = useRef(0);
     const pointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
-    const settleRef = useRef<number | null>(null);
+    const readyTimeoutRef = useRef<number | null>(null);
     const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, getReducedMotionSnapshot, getServerReducedMotionSnapshot);
 
-    const go = useCallback((index: number) => {
+    const go = useCallback((index: number, direction: Direction = 1) => {
         const token = tokenRef.current + 1;
         tokenRef.current = token;
         currentRef.current = index;
 
-        if (settleRef.current !== null) {
-            window.clearTimeout(settleRef.current);
-            settleRef.current = null;
+        if (readyTimeoutRef.current !== null) {
+            window.clearTimeout(readyTimeoutRef.current);
+            readyTimeoutRef.current = null;
         }
 
         dispatch({
             type: "go",
             index,
+            direction,
             reducedMotion: window.matchMedia(REDUCED_MOTION_QUERY).matches,
             token,
         });
+
+        // Safety net: start the slide even if the load event never lands.
+        readyTimeoutRef.current = window.setTimeout(() => {
+            readyTimeoutRef.current = null;
+            dispatch({ type: "ready", token });
+        }, 500);
     }, []);
 
     const markReady = useCallback((token: number) => {
         window.requestAnimationFrame(() => {
-            dispatch({ type: "ready", token });
-            if (settleRef.current !== null) window.clearTimeout(settleRef.current);
-            settleRef.current = window.setTimeout(() => dispatch({ type: "settle", token }), TRANSITION_MS + 80);
+            window.requestAnimationFrame(() => dispatch({ type: "ready", token }));
         });
     }, []);
 
@@ -150,8 +158,9 @@ export default function HeroSlideshow() {
             const dy = event.clientY - start.y;
             if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy) * SWIPE_ANGLE_GUARD) return;
 
+            const direction: Direction = dx < 0 ? 1 : -1;
             pauseAuto();
-            go(nextIndex(currentRef.current, dx < 0 ? 1 : -1));
+            go(nextIndex(currentRef.current, direction), direction);
         },
         [go, pauseAuto],
     );
@@ -164,8 +173,9 @@ export default function HeroSlideshow() {
         (event: ReactKeyboardEvent<HTMLDivElement>) => {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
+            const direction: Direction = event.key === "ArrowLeft" ? -1 : 1;
             pauseAuto();
-            go(nextIndex(currentRef.current, event.key === "ArrowLeft" ? -1 : 1));
+            go(nextIndex(currentRef.current, direction), direction);
         },
         [go, pauseAuto],
     );
@@ -176,7 +186,7 @@ export default function HeroSlideshow() {
         let intervalId: number | undefined;
         const wait = Math.max(0, pausedUntil - Date.now());
         const start = () => {
-            intervalId = window.setInterval(() => go(nextIndex(currentRef.current, 1)), INTERVAL_MS);
+            intervalId = window.setInterval(() => go(nextIndex(currentRef.current, 1), 1), INTERVAL_MS);
         };
         const timeoutId = window.setTimeout(start, wait);
 
@@ -187,13 +197,21 @@ export default function HeroSlideshow() {
     }, [go, pausedUntil, reducedMotion]);
 
     useEffect(() => {
+        if (state.outgoing === null || !state.ready) return;
+        const id = window.setTimeout(() => dispatch({ type: "settle", token: state.token }), TRANSITION_MS + 80);
+        return () => window.clearTimeout(id);
+    }, [state.outgoing, state.ready, state.token]);
+
+    useEffect(() => {
         return () => {
-            if (settleRef.current !== null) window.clearTimeout(settleRef.current);
+            if (readyTimeoutRef.current !== null) window.clearTimeout(readyTimeoutRef.current);
         };
     }, []);
 
     const slide = SLIDES[state.current];
-    const incomingClass = [styles.incoming, state.outgoing === null || state.ready ? styles.ready : ""].filter(Boolean).join(" ");
+    const directionClass = state.direction === 1 ? styles.forward : styles.backward;
+    const incomingClass = [styles.slide, styles.incoming, directionClass, state.outgoing === null || state.ready ? styles.ready : ""].filter(Boolean).join(" ");
+    const outgoingClass = [styles.slide, styles.outgoing, directionClass, state.ready ? styles.exiting : ""].filter(Boolean).join(" ");
 
     return (
         <div
@@ -207,9 +225,9 @@ export default function HeroSlideshow() {
             onPointerCancel={handlePointerCancel}
             onKeyDown={handleKeyDown}
         >
-            <div className={styles.stage}>
+            <div className={`${styles.stage} ${styles.edgeFade}`}>
                 {state.outgoing !== null && (
-                    <div className={`${styles.slide} ${styles.outgoing} ${state.ready ? styles.outgoingFading : ""}`} aria-hidden="true">
+                    <div className={outgoingClass} aria-hidden="true">
                         <Image
                             src={SLIDES[state.outgoing].src}
                             alt=""
@@ -219,7 +237,7 @@ export default function HeroSlideshow() {
                         />
                     </div>
                 )}
-                <div key={state.token} className={`${styles.slide} ${incomingClass}`} role="group" aria-roledescription="slide" aria-label={`${state.current + 1} of ${SLIDES.length}: ${slide.caption}`}>
+                <div key={state.token} className={incomingClass} role="group" aria-roledescription="slide" aria-label={`${state.current + 1} of ${SLIDES.length}: ${slide.caption}`}>
                     <Image
                         src={slide.src}
                         alt={slide.alt}

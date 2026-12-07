@@ -15,36 +15,66 @@
     width: 100%;
     aspect-ratio: 3 / 2;
     overflow: hidden;
-    background: var(--paper);
+    background: var(--paper, #f7f4ef);
+}
+
+/* Edges fade into the home-screen paper colour (#f7f4ef) on every side. */
+.edgeFade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background:
+        linear-gradient(to right, var(--paper, #f7f4ef), transparent 6%),
+        linear-gradient(to left, var(--paper, #f7f4ef), transparent 6%),
+        linear-gradient(to bottom, var(--paper, #f7f4ef), transparent 9%),
+        linear-gradient(to top, var(--paper, #f7f4ef), transparent 9%);
 }
 
 .slide {
     position: absolute;
     inset: 0;
     margin: 0;
+    overflow: hidden;
 }
 
 .image {
-    object-fit: contain;
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+}
+
+.forward {
+    --enter: 100%;
+    --exit: -100%;
+}
+
+.backward {
+    --enter: -100%;
+    --exit: 100%;
 }
 
 .incoming {
     z-index: 2;
-    opacity: 0;
+    transform: translate3d(var(--enter), 0, 0);
+    transition: transform 700ms cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
 }
 
-.ready {
-    opacity: 1;
-    transition: opacity 700ms ease;
+.incoming.ready {
+    transform: translate3d(0, 0, 0);
 }
 
 .outgoing {
     z-index: 1;
-    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: transform 700ms cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
 }
 
-.outgoingFading {
-    animation: fade-out 700ms ease forwards;
+.outgoing.exiting {
+    transform: translate3d(var(--exit), 0, 0);
 }
 
 .srOnly {
@@ -59,20 +89,16 @@
     border: 0;
 }
 
-@keyframes fade-out {
-    to { opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .incoming,
-    .ready,
+    .incoming.ready,
     .outgoing,
-    .outgoingFading {
-        animation: none !important;
-        transition: none !important;
+    .outgoing.exiting {
+        transform: none;
+        transition: none;
     }
 
-    .incoming {
-        opacity: 1;
+    .outgoing {
+        display: none;
     }
 }
