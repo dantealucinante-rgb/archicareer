@@ -197,6 +197,8 @@ export const getPortfolioItemForProfile = cache(async function getPortfolioItemF
             .select(PORTFOLIO_COLS)
             .eq("profile_id", profileId)
             .eq("id", portfolioItemId)
+            .eq("is_published", true)
+            .eq("moderation_status", "active")
             .maybeSingle();
 
         if (error) return { data: null, error: new Error(error.message) };

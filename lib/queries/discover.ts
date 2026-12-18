@@ -43,7 +43,7 @@ export async function getDiscoverPageData(options: {
     .eq("search_indexable", true).eq("account_status", "active")
     .order("created_at", { ascending: false }).range(profileOffset, profileOffset + PAGE_SIZE - 1);
   const projectQuery = supabase.from("portfolio_items").select(projectFields)
-    .eq("moderation_status", "active").order("created_at", { ascending: false })
+    .eq("moderation_status", "active").eq("is_published", true).order("created_at", { ascending: false })
     .range(projectOffset, projectOffset + PAGE_SIZE - 1);
 
   if (type === "portfolios") {

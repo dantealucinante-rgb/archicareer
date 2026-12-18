@@ -67,7 +67,6 @@ export default function ProjectImageGallery({ images, title, projectType }: Proj
                         src={image.image_url}
                         alt={`${title}, ${projectType} view ${index + 1}`}
                         fill
-                        priority={index === 0}
                         sizes={index === 0 ? "(max-width: 700px) 100vw, 90vw" : "(max-width: 700px) 100vw, 45vw"}
                     />
                 </button>

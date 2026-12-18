@@ -5,6 +5,7 @@ import { getJobListings, getApplicationCounts } from "@/lib/queries/jobs";
 import { getCurrentUser } from "@/lib/auth";
 import { SortingOptions } from "@/lib/queries/profiles";
 import { absoluteUrl, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data";
 import { createPublicClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
@@ -71,14 +72,30 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
  const counts = applicationCounts.data ?? {};
  const totalApplications = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
- const jobsSchema = {
- "@context": "https://schema.org",
- "@type": "CollectionPage",
- url: absoluteUrl("/jobs"),
- name: "Architecture Jobs and Internships in Nigeria",
- description: "Current architecture jobs, internships, competitions, and opportunities across Nigeria.",
- about: { "@type": "Thing", name: "Architecture careers in Nigeria" },
- };
+ const jobsSchema = jsonLdGraph([
+  webPageNode({
+   path: "/jobs",
+   name: "Architecture Jobs and Internships in Nigeria",
+   description: "Current architecture jobs, internships, competitions, and opportunities across Nigeria.",
+   type: "CollectionPage",
+  }),
+  {
+   "@type": "ItemList",
+   "@id": `${absoluteUrl("/jobs")}#listings`,
+   name: "Open architecture and construction opportunities in Nigeria",
+   numberOfItems: jobs?.length ?? 0,
+   itemListElement: (jobs ?? []).map((job, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    url: absoluteUrl(`/jobs/${job.id}`),
+    name: `${job.title} at ${job.firm_name}`,
+   })),
+  },
+  breadcrumbNode([
+   { name: "Home", path: "/" },
+   { name: "Jobs and opportunities", path: "/jobs" },
+  ]),
+ ]);
 
  return (
   <>
@@ -89,7 +106,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
     <main id="home" className="min-h-screen bg-paper text-ink font-sans selection:bg-redline selection:text-paper pb-16 sm:pb-0">
      <div className={styles.opportunities}>
       <div className={styles.opportunityHeading}>
-       <h2 id="opportunities-title">Find your next opportunity.</h2>
+       <h1 id="opportunities-title">Find your next opportunity.</h1>
        <p>The jobs board brings roles and internships from studios and organisations into one place. Check the live listings below.</p>
       </div>
 
@@ -108,6 +125,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
        </div>
       ) : null}
 
+      <h2 className="sr-only">Current architecture and construction job listings</h2>
       <div className={styles.jobBoard}>
        {jobsError ? (
         <div className={styles.jobEmpty}>

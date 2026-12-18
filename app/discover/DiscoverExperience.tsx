@@ -173,7 +173,7 @@ const PortfolioCard = memo(function PortfolioCard({ item, priority }: { item: Ex
   return <Link href={`/p/${item.ownerSlug}/projects/${item.project.id}`} className={styles.portfolioCard} aria-label={`Open ${item.project.title}`}>
     <div className={styles.portfolioImage}>
       {cover
-        ? <Image src={cover.image_url} alt={`${item.project.title} project`} fill priority={priority} sizes="(max-width: 700px) 100vw, (max-width: 920px) 50vw, 45vw" />
+        ? <Image src={cover.image_url} alt={`${item.project.title} project`} fill preload={priority} sizes="(max-width: 700px) 100vw, (max-width: 920px) 50vw, 45vw" />
         : <span className={styles.noImage}>No image</span>}
     </div>
     <div className={styles.portfolioCopy}>

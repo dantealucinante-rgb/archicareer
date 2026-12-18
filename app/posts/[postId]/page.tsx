@@ -8,7 +8,8 @@ import { MarketingFooter } from "@/app/components/MarketingChrome";
 import { getPostById } from "@/lib/queries/posts";
 import { getCurrentProfile } from "@/lib/queries/profiles";
 import { formatCommunityDate } from "@/lib/date-format";
-import { pageMetadata } from "@/lib/seo";
+import { cleanDescription, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data";
 import styles from "./post.module.css";
 
 export const dynamic = "force-dynamic";
@@ -32,9 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ postId: s
     const { postId } = await params;
     const { data: post } = await getPostById(postId);
     if (!post) return { title: "Post unavailable", robots: { index: false, follow: false } };
-    const title = post.title || `Post by ${post.author.name}`;
-    const description = post.content?.slice(0, 155) || `A post from ${post.author.name} on ArchiCareer.`;
-    return pageMetadata({ title, description, path: `/posts/${post.id}`, image: post.image_url ?? undefined, type: "article" });
+    const title = post.title || `${typeLabel(post) ?? "Post"} by ${post.author.name}`;
+    const description = cleanDescription(post.content, `A post from ${post.author.name} on ArchiCareer.`);
+    return pageMetadata({ title, description, path: `/posts/${post.id}`, image: post.image_url ?? undefined, imageAlt: post.title ? `${post.title} — shared by ${post.author.name}` : `Image shared by ${post.author.name}`, type: "article" });
 }
 
 export default async function PostPage({ params }: { params: Promise<{ postId: string }> }) {
@@ -44,8 +45,38 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
     const currentUserId = profileResult.data?.user_id ?? null;
     const label = typeLabel(post);
     const authorHref = post.author.slug ? `/p/${post.author.slug}` : null;
+    const postUrl = `/posts/${post.id}`;
+    const postSchema = jsonLdGraph([
+        {
+            "@type": "DiscussionForumPosting",
+            "@id": `${postUrl}#posting`,
+            headline: post.title || `Post by ${post.author.name}`,
+            articleBody: post.content || undefined,
+            text: post.content || undefined,
+            url: postUrl,
+            datePublished: post.created_at,
+            dateModified: post.updated_at,
+            image: post.image_url ?? undefined,
+            author: {
+                "@type": "Person",
+                name: post.author.name,
+                url: authorHref ?? undefined,
+            },
+            interactionStatistic: [
+                { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: post.reaction_count },
+                { "@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: post.comment_count },
+            ],
+        },
+        webPageNode({ path: postUrl, name: post.title || `Post by ${post.author.name}`, description: post.content?.slice(0, 160) || `A post from ${post.author.name} on ArchiCareer.` }),
+        breadcrumbNode([
+            { name: "Home", path: "/" },
+            { name: "Community feed", path: "/feed" },
+            { name: post.title || `Post by ${post.author.name}`, path: postUrl },
+        ]),
+    ]);
 
     return <main className={styles.page}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(postSchema) }} />
         <div className={styles.shell}>
             <header className={styles.topBar}>
                 <Link href="/feed" className={styles.backLink}><span aria-hidden="true">←</span> Feed</Link>
@@ -70,11 +101,11 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
                     <span className={styles.typeChip}>{label}</span>
                 </div>}
 
-                {post.title && <h1 className={styles.title}>{post.title}</h1>}
+                {post.title ? <h1 className={styles.title}>{post.title}</h1> : <h1 className="sr-only">Post by {post.author.name}</h1>}
                 {post.content && <p className={styles.content}>{post.content}</p>}
 
                 {post.image_url && <div className={styles.media}>
-                    <div className={styles.mediaWrap}><Image src={post.image_url} alt={`Image shared by ${post.author.name}`} fill priority sizes="(max-width: 760px) 100vw, 720px" /></div>
+                    <div className={styles.mediaWrap}><Image src={post.image_url} alt={post.title ? `${post.title} — shared by ${post.author.name}` : `Image shared by ${post.author.name}`} fill preload sizes="(max-width: 760px) 100vw, 720px" /></div>
                 </div>}
 
                 <div className={styles.engagement}>

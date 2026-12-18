@@ -42,7 +42,7 @@ export default function OnboardingWelcomeStep({
             </div>}
         </section>
         <figure className={styles.immersiveVisual}>
-            <Image src={image} alt="An architectural public space designed for gathering" fill priority sizes="(max-width: 820px) 100vw, 52vw" />
+            <Image src={image} alt="An architectural public space designed for gathering" fill preload sizes="(max-width: 820px) 100vw, 52vw" />
             <figcaption><span>01 / ARCHICAREER</span><span>Work, ideas, people.</span></figcaption>
         </figure>
     </div>;

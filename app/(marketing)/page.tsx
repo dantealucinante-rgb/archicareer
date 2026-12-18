@@ -9,7 +9,8 @@ import { getJobListings } from "@/lib/queries/jobs";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import type { JobListing } from "@/types";
-import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME, absoluteUrl, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { jsonLdGraph, webPageNode } from "@/lib/structured-data";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = pageMetadata({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, path: "/" });
@@ -93,14 +94,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     }
 
     const { data: jobs, error: jobsError } = await getJobListings({}, { limit: 2, offset: 0 });
-    const organizationId = `${absoluteUrl("/")}#organization`;
-    const siteSchema = {
-        "@context": "https://schema.org",
-        "@graph": [
-            { "@type": "Organization", "@id": organizationId, name: SITE_NAME, url: absoluteUrl("/"), logo: absoluteUrl("/icon.svg"), sameAs: ["https://www.linkedin.com/company/archicareer/"] },
-            { "@type": "WebSite", "@id": `${absoluteUrl("/")}#website`, name: SITE_NAME, url: absoluteUrl("/"), publisher: { "@id": organizationId }, inLanguage: "en-NG" },
-        ],
-    };
+    const siteSchema = jsonLdGraph([webPageNode({ path: "/", name: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION })]);
 
     return (
         <div className={styles.landingPage}>

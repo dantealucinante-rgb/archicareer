@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/queries/profiles";
 import { getAccountHome, getProfileOnboardingState, isAccountType } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+    title: "Firm onboarding",
+    robots: { index: false, follow: false },
+};
 
 export default async function FirmOnboardingPage() {
     const { data: profile } = await getCurrentProfile();

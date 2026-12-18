@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, safeJsonLd } from "@/lib/seo";
+import { RESOURCES } from "@/lib/resources";
+import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data";
 import landing from "../landing.module.css";
 import styles from "./about.module.css";
 
@@ -22,8 +24,19 @@ const waysToUse = [
     { number: "03", title: "See what comes next.", body: "Explore roles, internships and other opportunities shared by organisations in the industry.", href: "/jobs", action: "Browse opportunities" },
 ];
 
+const aboutDescription = "ArchiCareer gives architecture, design and built-environment professionals a place to showcase work, connect and discover opportunities.";
+
+const aboutSchema = jsonLdGraph([
+    webPageNode({ path: "/about", name: "About Archicareer", description: aboutDescription, type: "AboutPage" }),
+    breadcrumbNode([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+    ]),
+]);
+
 export default function AboutPage() {
     return <div className={styles.aboutPage}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(aboutSchema) }} />
         <MarketingHeader />
         <main id="about-main">
             <section className={styles.hero} aria-labelledby="about-title">
@@ -82,6 +95,29 @@ export default function AboutPage() {
                         <div className={styles.wayCopy}><h3>{item.title}</h3><p>{item.body}</p></div>
                         <Link href={item.href}>{item.action}<span aria-hidden="true"> ↗</span></Link>
                     </article>)}
+                </div>
+            </section>
+
+            <section className={styles.guides} aria-labelledby="about-guides-title">
+                <div className={styles.guidesInner}>
+                    <div>
+                        <p className={styles.eyebrow}>Guides</p>
+                        <h2 id="about-guides-title">Practical advice for the next step.</h2>
+                    </div>
+                    <ul className={styles.guideList}>
+                        {RESOURCES.map((resource) => <li key={resource.slug}>
+                            <Link href={`/resources/${resource.slug}`}>
+                                <span>{resource.eyebrow}</span>
+                                <strong>{resource.seoTitle}</strong>
+                            </Link>
+                        </li>)}
+                        <li>
+                            <Link href="/resources">
+                                <span>All guides</span>
+                                <strong>Architecture career and portfolio guides</strong>
+                            </Link>
+                        </li>
+                    </ul>
                 </div>
             </section>
 

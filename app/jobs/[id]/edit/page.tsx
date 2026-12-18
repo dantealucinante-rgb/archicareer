@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getJobListingById } from "@/lib/queries/jobs";
 import { getCurrentUser } from "@/lib/auth";
 import EditJobForm from "@/app/components/jobs/EditJobForm";
 import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
 import styles from "@/app/(marketing)/landing.module.css";
+
+export const metadata: Metadata = {
+ title: "Edit job listing",
+ robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 

@@ -8,8 +8,9 @@ import PortfolioDocumentView from "@/app/components/portfolio-templates/Portfoli
 import { getPostsForProfile } from "@/lib/queries/posts";
 import { getFollowCounts, getFollowState, getProfileOwnerUserId } from "@/lib/queries/follows";
 import { getEngagementSummaries } from "@/lib/queries/engagement";
-import { absoluteUrl, cleanDescription, locationLabel, pageMetadata, safeJsonLd } from "@/lib/seo";
-import type { AccountType } from "@/types";
+import { cleanDescription, locationLabel, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { profilePageSchema, profileRoleTitle } from "@/lib/structured-data";
+import type { AccountType, Profile } from "@/types";
 import type { PublicProfilePageData } from "@/app/components/profile-experience/ProfilePageData";
 import PublicProfileLayout from "@/app/components/profile-experience/PublicProfileLayout";
 
@@ -21,17 +22,33 @@ const labels: Record<AccountType, string> = {
   business: "Business",
 };
 
+function profileMeta(profile: Pick<Profile, "name" | "bio" | "location" | "professional_title" | "role" | "account_type">) {
+  const roleTitle = profileRoleTitle(profile);
+  const locationPart = profile.location ? ` in ${profile.location}` : "";
+  const title = `${profile.name} — ${roleTitle}${locationPart}`;
+  const article = /^[aeiou]/i.test(roleTitle) ? "an" : "a";
+  const fallback = `${profile.name} is ${article} ${roleTitle.toLowerCase()}${profile.location ? ` based in ${locationLabel(profile.location)}` : ""} on ArchiCareer. Explore their profile, skills and published projects.`;
+  const description = cleanDescription(profile.bio, fallback);
+  return { title, description };
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const { data: profile } = await getProfileBySlug(slug);
   if (!profile) return { title: { absolute: "Portfolio not found | Archicareer" }, robots: { index: false, follow: false } };
   const type = profile.account_type in labels ? profile.account_type : "professional";
-  const label = labels[type];
-  const title = `${profile.name} | Architecture Portfolio`;
-  const description = cleanDescription(profile.bio, `${profile.name}'s ${label.toLowerCase()} portfolio and selected work${profile.location ? ` in ${locationLabel(profile.location)}` : ""}.`);
+  const isOrganisation = type === "firm" || type === "business";
+  const { title, description } = profileMeta(profile);
   const { data: projects } = await getPortfolioItemsForProfile(profile.id, 1, 0);
-  const image = projects?.[0]?.images[0]?.image_url;
-  return pageMetadata({ title, description, path: `/p/${profile.slug}`, image, imageAlt: image ? `${profile.name}'s public portfolio work` : undefined, type: "profile" });
+  const image = projects?.[0]?.images[0]?.image_url || profile.avatar_url || undefined;
+  return pageMetadata({
+    title,
+    description,
+    path: `/p/${profile.slug}`,
+    image,
+    imageAlt: image ? `${profile.name} — architecture portfolio on ArchiCareer` : undefined,
+    type: isOrganisation ? "website" : "profile",
+  });
 }
 
 export default async function PublicProfilePage({ params, searchParams }: PageProps & { searchParams: Promise<{ preview?: string }> }) {
@@ -48,6 +65,8 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
     getProfileOwnerUserId(profile.id),
     getPublishedPortfolioSettings(profile.id),
   ]);
+  const meta = profileMeta(profile);
+  const profileSchema = profilePageSchema(profile, meta);
   const isOwnerEarly = currentResult.data?.id === profile.id;
   // Owners can preview their designed portfolio (?preview=1) before publishing;
   // visitors only ever see it once it is explicitly published.
@@ -56,13 +75,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   if (settings && (publishedSettings || ownerPreview)) {
     const document = buildPortfolioDocument({ profile, projects: projectResult.data ?? [], settings, isOwner: isOwnerEarly });
     return <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({
-        "@context": "https://schema.org",
-        "@type": "ProfilePage",
-        name: `${profile.name} | Architecture Portfolio`,
-        url: absoluteUrl(`/p/${profile.slug}`),
-        mainEntity: { "@type": "Person", name: profile.name, description: profile.bio ?? undefined, image: profile.avatar_url ?? undefined },
-      }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(profileSchema) }} />
       <PortfolioDocumentView data={document} showChrome />
     </>;
   }
@@ -75,22 +88,6 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
     getFollowState(currentProfile?.user_id ?? null, profileOwnerId),
   ]) : [{ followers: 0, following: 0 }, { isFollowing: false, isMutual: false }];
   const engagement = await getEngagementSummaries({ portfolioItemIds: projects.map((item) => item.id), postIds: posts.map((post) => post.id) }, currentProfile?.user_id);
-  const profileEntity = {
-    "@type": profile.account_type === "firm" || profile.account_type === "business" ? "Organization" : "Person",
-    name: profile.name,
-    description: profile.bio ?? undefined,
-    url: absoluteUrl(`/p/${profile.slug}`),
-    image: profile.avatar_url ?? undefined,
-    address: profile.location ? { "@type": "PostalAddress", addressLocality: profile.location } : undefined,
-    sameAs: [profile.instagram_url, profile.personal_site_url, profile.linkedin_url].filter(Boolean),
-  };
-  const profileSchema = {
-    "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    name: `${profile.name} | Architecture Portfolio`,
-    url: absoluteUrl(`/p/${profile.slug}`),
-    mainEntity: profileEntity,
-  };
   const data: PublicProfilePageData = {
     profile,
     projects,

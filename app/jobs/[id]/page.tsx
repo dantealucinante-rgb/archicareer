@@ -5,7 +5,8 @@ import ApplyButton from "@/app/components/ApplyButton";
 import CloseJobButton from "@/app/components/jobs/CloseJobButton";
 import { getJobListingById, getApplicationCounts } from "@/lib/queries/jobs";
 import { getCurrentUser } from "@/lib/auth";
-import { absoluteUrl, cleanDescription, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { cleanDescription, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { jobDetailSchema } from "@/lib/structured-data";
 import { createPublicClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
@@ -35,9 +36,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  const { id } = await params;
  const { data: job } = await getJobListingById(id);
  if (!job || job.status !== "open") return { title: { absolute: "Opportunity not found | Archicareer" }, robots: { index: false, follow: false } };
+ const typeLabel = job.type === "internship" ? "Internship" : job.type === "competition" ? "Competition" : "Job";
  return pageMetadata({
- title: `${job.title} at ${job.firm_name}`,
- description: cleanDescription(job.description, `${job.title} at ${job.firm_name}. Explore this ${job.type} opportunity on Archicareer.`),
+ title: `${job.title} at ${job.firm_name} — ${typeLabel} in ${job.location}`,
+ description: cleanDescription(job.description, `${job.title} at ${job.firm_name}. A ${job.type} opportunity in ${job.location} listed on ArchiCareer.`),
  path: `/jobs/${job.id}`,
  });
 }
@@ -60,17 +62,7 @@ export default async function JobDetailPage({ params }: PageProps) {
  ? (job.apply_link_or_email.includes("@") && !job.apply_link_or_email.startsWith("http") ? `mailto:${job.apply_link_or_email}` : job.apply_link_or_email)
  : null;
 
- const jobSchema = {
- "@context": "https://schema.org",
- "@type": "JobPosting",
- title: job.title,
- description: job.description,
- datePosted: job.created_at,
- hiringOrganization: { "@type": "Organization", name: job.firm_name },
- url: absoluteUrl(`/jobs/${job.id}`),
- directApply: true,
- ...(job.location ? { jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location } } } : {}),
- };
+ const jobSchema = jobDetailSchema(job);
 
  return (
   <>
@@ -81,7 +73,7 @@ export default async function JobDetailPage({ params }: PageProps) {
     <main id="home" className="min-h-screen bg-paper text-ink font-sans selection:bg-redline selection:text-paper">
      <div className={styles.opportunities}>
       <div className={styles.opportunityHeading}>
-       <h2 id="opportunities-title">{job.title}</h2>
+       <h1 id="opportunities-title">{job.title}</h1>
        <p>{job.firm_name} · {job.type} · {payLabel(job.pay_type)}</p>
       </div>
 
@@ -90,7 +82,7 @@ export default async function JobDetailPage({ params }: PageProps) {
         {avatarUrl ? <Image src={avatarUrl} alt="" width={52} height={52} className="object-cover" /> : <span className={styles.jobLogoFallback}>{firmInitials(job.firm_name)}</span>}
        </div>
        <div className={styles.jobTitle}>
-        <h1 className="text-ink font-display text-2xl font-semibold leading-none mb-1">{job.title}</h1>
+        <p className="text-ink font-display text-2xl font-semibold leading-none mb-1">{job.title}</p>
         <p className="font-mono text-[10px] uppercase tracking-widest text-graphite">{job.firm_name}</p>
        </div>
        <p className={styles.jobMeta}>

@@ -43,7 +43,7 @@ export default function HeroRing() {
                             fill
                             sizes="(max-width: 640px) 36vw, (max-width: 1024px) 18vw, 280px"
                             className="hero-ring-img"
-                            priority={index === 0}
+                            preload={index === 0}
                         />
                     </div>
                 ))}

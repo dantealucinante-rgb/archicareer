@@ -13,7 +13,8 @@ import editorial from "@/app/components/editorial/editorial.module.css";
 import { MarketingFooter } from "@/app/components/MarketingChrome";
 import ProjectImageGallery from "@/app/components/profile-experience/ProjectImageGallery";
 import PublishToggle from "@/app/components/profile-experience/PublishToggle";
-import { absoluteUrl, cleanDescription, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { cleanDescription, pageMetadata, safeJsonLd } from "@/lib/seo";
+import { projectPageSchema, projectTypeLabel } from "@/lib/structured-data";
 import styles from "./project.module.css";
 
 type Props = { params: Promise<{ slug: string; projectId: string }> };
@@ -63,10 +64,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const data = await publicProjectData(slug, projectId);
     if (!data) return { title: { absolute: "Project not found | Archicareer" }, robots: { index: false, follow: false } };
     const ownerName = data.owner.name;
-    const title = `${data.project.title} | ${ownerName}`;
-    const description = cleanDescription(data.project.description, `${label(data.project.project_type)} project by ${ownerName}.`);
-    const image = data.project.images[0]?.image_url;
-    return pageMetadata({ title, description, path: `/p/${data.owner.slug}/projects/${data.project.id}`, image, imageAlt: `${data.project.title} by ${ownerName}` });
+    const typeLabel = projectTypeLabel(data.project.project_type);
+    const title = `${data.project.title} — ${typeLabel} Project by ${ownerName}`;
+    const details = [
+        data.project.location ? ` in ${data.project.location}` : "",
+        data.project.year ? ` (${data.project.year})` : "",
+    ].join("");
+    const description = cleanDescription(data.project.description, `${typeLabel} project by ${ownerName}${details}. View the project description, images and credits on ArchiCareer.`);
+    const image = data.project.images.find((item) => (item.kind ?? "image") === "image")?.image_url;
+    return pageMetadata({ title, description, path: `/p/${data.owner.slug}/projects/${data.project.id}`, image, imageAlt: `${data.project.title} — ${typeLabel} project by ${ownerName}` });
 }
 
 export default async function ProjectPage({ params }: Props) {
@@ -78,17 +84,7 @@ export default async function ProjectPage({ params }: Props) {
     const images = project.images;
     const isOrganisation = owner.account_type === "firm" || owner.account_type === "business";
 
-    const projectSchema = {
-        "@context": "https://schema.org",
-        "@type": "CreativeWork",
-        name: project.title,
-        description: project.description || undefined,
-        url: absoluteUrl(`/p/${owner.slug}/projects/${project.id}`),
-        image: images.map((image) => image.image_url),
-        creator: { "@type": isOrganisation ? "Organization" : "Person", name: owner.name, url: absoluteUrl(`/p/${owner.slug}`) },
-        genre: label(project.project_type),
-        ...(project.location ? { spatialCoverage: { "@type": "Place", name: project.location } } : {}),
-    };
+    const projectSchema = projectPageSchema(project, owner);
 
     const metaRows: Array<[string, string | null | undefined]> = [
         ["Category", label(project.category)],
@@ -123,7 +119,7 @@ export default async function ProjectPage({ params }: Props) {
 
             <div className={styles.cover}>
                 {images[0]
-                    ? <Image src={images[0].image_url} alt={project.title} fill preload sizes="100vw" />
+                    ? <Image src={images[0].image_url} alt={`${project.title} — ${projectTypeLabel(project.project_type)} project by ${owner.name}`} fill preload sizes="100vw" />
                     : <span className={styles.coverPlaceholder}>
                         <span>{label(project.category)}</span>
                         <strong>{project.title}</strong>
@@ -205,7 +201,7 @@ export default async function ProjectPage({ params }: Props) {
                 <div className={styles.relatedGrid}>
                     {related.map((item) => <Link key={item.id} className={styles.relatedCard} href={`/p/${owner.slug}/projects/${item.id}`}>
                         <div className={styles.relatedImage}>
-                            {item.images[0] && <Image src={item.images[0].image_url} alt={item.title} fill sizes="(max-width: 700px) 100vw, 30vw" />}
+                            {item.images[0] && <Image src={item.images[0].image_url} alt={`${item.title} — ${projectTypeLabel(item.project_type)} project by ${owner.name}`} fill sizes="(max-width: 700px) 100vw, 30vw" />}
                         </div>
                         <h3>{item.title}</h3>
                         <p>{label(item.category)}{item.year ? ` · ${item.year}` : ""}</p>

@@ -94,7 +94,7 @@ transition: transform 300ms cubic-bezier(.22,1,.36,1), box-shadow 300ms cubic-be
 .projects { padding: 88px 32px 84px; background: var(--white); border-block: var(--stroke); }
 .sectionIntro, .projectGallery, .projectFooter { width: min(100%, 1376px); margin-inline: auto; }
 .sectionIntro { display: grid; grid-template-columns: 1.1fr .9fr; align-items: end; gap: 32px; margin-bottom: 34px; }
-.sectionIntro h2, .opportunityHeading h2, .portfolioCopy h2 { max-width: 850px; margin: 0; font-size: clamp(40px, 5vw, 68px); font-weight: 700; line-height: .98; letter-spacing: -.07em; text-wrap: balance; }
+.sectionIntro h2, .opportunityHeading h2, .opportunityHeading h1, .portfolioCopy h2 { max-width: 850px; margin: 0; font-size: clamp(40px, 5vw, 68px); font-weight: 700; line-height: .98; letter-spacing: -.07em; text-wrap: balance; }
 .sectionIntro p, .opportunityHeading > p, .portfolioCopy > p { max-width: 56ch; margin: 0; color: #4f4b49; font-size: 17px; line-height: 1.65; text-wrap: pretty; }
 .projectGallery { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); grid-template-rows: minmax(230px, 24vw) minmax(230px, 24vw); gap: 20px; }
 .projectImage { position: relative; display: block; min-width: 0; overflow: hidden; border: 0; background: var(--paper); color: var(--ink); }
@@ -262,7 +262,7 @@ text-decoration: none;
 @media (max-width: 640px) {
 .opportunities { padding: 32px 12px 32px; }
 .opportunityHeading { width: 100%; margin: 0 0 10px; gap: 10px; grid-template-columns: 1fr; }
-.opportunityHeading h2 { font-size: clamp(24px, 9vw, 30px); margin: 0; }
+.opportunityHeading h2, .opportunityHeading h1 { font-size: clamp(24px, 9vw, 30px); margin: 0; }
 .opportunityHeading > p { font-size: 13px; margin: 0; }
 .jobBoard { width: 100%; margin-inline: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .jobRow { width: 100%; margin: 0 0 10px; padding: 10px 12px; gap: 10px; grid-template-columns: 44px minmax(0, 1fr) minmax(110px, .55fr) auto; }
@@ -361,7 +361,7 @@ text-decoration: none;
 .heroDetail figcaption { padding: 7px 9px; font-size: 11px; }
 .projects, .opportunities { padding: 62px 20px; }
 .sectionIntro { margin-bottom: 24px; }
-.sectionIntro h2, .opportunityHeading h2, .portfolioCopy h2 { font-size: clamp(38px, 9.4vw, 54px); }
+.sectionIntro h2, .opportunityHeading h2, .opportunityHeading h1, .portfolioCopy h2 { font-size: clamp(38px, 9.4vw, 54px); }
 .sectionIntro p, .opportunityHeading > p, .portfolioCopy > p, .communityCopy > p { font-size: 16px; }
 .projectGallery { grid-template-columns: 1fr; grid-template-rows: auto; gap: 14px; }
 .projectImage { min-height: 0; aspect-ratio: 1.2 / 1; }
