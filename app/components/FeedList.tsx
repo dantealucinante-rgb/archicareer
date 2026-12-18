@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import type { FeedPost } from "@/types";
 import type { FeedFilter } from "@/lib/queries/posts";
@@ -41,6 +41,11 @@ export default function FeedList({ initialPosts, initialError = "", currentUserI
     const [confirmingId, setConfirmingId] = useState<string | null>(null);
     const [filter, setFilter] = useState<FeedFilter>("all");
     const [filterLoading, setFilterLoading] = useState(false);
+    const [filterOpen, setFilterOpen] = useState(false);
+    const filterMenuId = useId();
+    const filterWrapRef = useRef<HTMLDivElement>(null);
+    const filterTriggerRef = useRef<HTMLButtonElement>(null);
+    const filterProxyRef = useRef<FeedFilter | null>(null);
     const loadMoreInFlight = useRef(false);
     const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
     const requestRef = useRef<AbortController | null>(null);
@@ -93,9 +98,33 @@ export default function FeedList({ initialPosts, initialError = "", currentUserI
         window.dispatchEvent(new Event("open-post-composer"));
     }
 
-    async function changeFilter(next: FeedFilter) {
-        if (next === filter || filterLoading) return;
-        requestRef.current?.abort();
+    useEffect(() => {
+if (!filterOpen) return;
+const onPointerDown = (event: PointerEvent) => {
+if (filterWrapRef.current && !filterWrapRef.current.contains(event.target as Node)) setFilterOpen(false);
+};
+const onKeyDown = (event: KeyboardEvent) => {
+if (event.key !== "Escape") return;
+setFilterOpen(false);
+filterTriggerRef.current?.focus();
+};
+document.addEventListener("pointerdown", onPointerDown);
+document.addEventListener("keydown", onKeyDown);
+return () => {
+document.removeEventListener("pointerdown", onPointerDown);
+document.removeEventListener("keydown", onKeyDown);
+};
+}, [filterOpen]);
+
+function closeFilter() {
+setFilterOpen(false);
+filterTriggerRef.current?.focus();
+}
+
+async function changeFilter(next: FeedFilter, force = false) {
+if (!force && next === (filterProxyRef.current ?? filter)) return;
+filterProxyRef.current = next;
+requestRef.current?.abort();
         loadMoreInFlight.current = false;
         setFilter(next);
         setFilterLoading(true);
@@ -168,9 +197,25 @@ export default function FeedList({ initialPosts, initialError = "", currentUserI
 
     return <>
         <header className={styles.feedHeading}><h1>Feed</h1></header>
-        <div className={styles.feedFilterBar} role="group" aria-label="Filter the feed by content type">
-            {FILTERS.map((option) => <button key={option.value} type="button" aria-pressed={filter === option.value} disabled={filterLoading && filter !== option.value} onClick={() => void changeFilter(option.value)} className={styles.filterPill}>{option.label}</button>)}
-            <span className={styles.feedFilterNote}>{filterLoading ? "Loading…" : `${posts.length} shown`}</span>
+        <div ref={filterWrapRef} className={styles.filterControls}>
+            <div className={`${styles.filterBackdrop} ${filterOpen ? styles.filterBackdropOpen : ""}`} aria-hidden="true" onClick={() => setFilterOpen(false)} />
+            <span className={styles.filterLabel} id={`${filterMenuId}-label`}>Show</span>
+            <div className={styles.filterAnchor}>
+                <button ref={filterTriggerRef} type="button" className={styles.filterTrigger} aria-haspopup="true" aria-expanded={filterOpen} aria-controls={filterMenuId} aria-labelledby={`${filterMenuId}-label ${filterMenuId}-value`} onClick={() => setFilterOpen((open) => !open)}>
+                    <span id={`${filterMenuId}-value`} className={styles.filterValue}>{FILTERS.find((option) => option.value === filter)?.label ?? "All"}</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.filterChevron}><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
+                <div id={filterMenuId} className={`${styles.filterMenu} ${filterOpen ? styles.filterMenuOpen : ""}`} aria-hidden={!filterOpen}>
+                    <div className={styles.filterMenuHead}>
+                        <span>Category</span>
+                        <button type="button" className={styles.filterClose} aria-label="Close filter" tabIndex={filterOpen ? 0 : -1} onClick={closeFilter}>×</button>
+                    </div>
+                    <div className={styles.filterOptions} role="group" aria-labelledby={`${filterMenuId}-label`}>
+                        {FILTERS.map((option) => <button key={option.value} type="button" tabIndex={filterOpen ? 0 : -1} aria-pressed={filter === option.value} onClick={() => { setFilterOpen(false); void changeFilter(option.value); }} className={styles.filterOption}><span>{option.label}</span><span className={styles.filterCheck} aria-hidden="true">{filter === option.value ? "✓" : ""}</span></button>)}
+                    </div>
+                </div>
+            </div>
+            <span className={styles.feedFilterNote} aria-live="polite">{filterLoading ? "Loading…" : `${posts.length} shown`}</span>
         </div>
         <div className={styles.postList}>
             {currentUserId && <div className={styles.composePrompt}>
@@ -181,7 +226,7 @@ export default function FeedList({ initialPosts, initialError = "", currentUserI
             {!currentUserId && <p className={styles.feedNotice}><Link href="/login">Sign in</Link> to share a thought and join the conversation.</p>}
             {feedMessage && feedHasError && !pageError && posts.length > 0 && <p role="alert" className={styles.feedNotice}>{feedMessage}</p>}
             {posts.length === 0 && loading ? <div role="status" className={styles.emptyState}><p>Loading posts…</p></div>
-                : posts.length === 0 && feedHasError ? <div role="alert" className={styles.feedError}><span>{feedMessage || "Couldn’t load posts. Try again."}</span><button type="button" onClick={() => void changeFilter(filter)} disabled={loading} className={styles.retryButton}>{loading ? "Loading…" : "Retry"}</button></div>
+                : posts.length === 0 && feedHasError ? <div role="alert" className={styles.feedError}><span>{feedMessage || "Couldn’t load posts. Try again."}</span><button type="button" onClick={() => void changeFilter(filter, true)} disabled={loading} className={styles.retryButton}>{loading ? "Loading…" : "Retry"}</button></div>
                 : posts.length === 0 ? <div className={styles.emptyState}><h2>{filter === "all" ? "The feed is quiet right now." : `No ${filter} yet.`}</h2><p>{filter === "all" ? "When people share ideas, questions, and work, they’ll appear here." : "Nothing in this corner yet — be the first to share one."}</p>{currentUserId && <button type="button" onClick={openComposer} className={styles.emptyAction}>Start a post</button>}</div>
                     : posts.map((post) => <FeedPostItem key={post.id} post={post} currentUserId={currentUserId} deleting={deletingId === post.id} onDelete={() => setConfirmingId(post.id)} onOpenComposer={openComposer} />)}
             {hasMore && posts.length > 0 && <div ref={loadMoreSentinelRef} className={styles.loadMore} aria-live="polite">
