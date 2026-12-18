@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
-import SiteFooter from "@/app/components/SiteFooter";
+import { MarketingFooter } from "@/app/components/MarketingChrome";
 import SiteHeader from "@/app/components/SiteHeader";
 import SiteChrome from "@/app/components/SiteChrome";
 import AnalyticsLoader from "@/app/components/AnalyticsLoader";
-import { DEFAULT_DESCRIPTION, DEFAULT_SOCIAL_IMAGE, DEFAULT_TITLE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/seo";
+import { DEFAULT_DESCRIPTION, DEFAULT_SOCIAL_IMAGE, DEFAULT_TITLE, SITE_NAME, SITE_URL, absoluteUrl, safeJsonLd } from "@/lib/seo";
+import { jsonLdGraph, organizationNode, websiteNode } from "@/lib/structured-data";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -52,6 +53,8 @@ export const metadata: Metadata = {
   } : {}),
 };
 
+const siteSchema = jsonLdGraph([organizationNode(), websiteNode()]);
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -60,6 +63,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-full bg-paper text-ink font-sans selection:bg-redline selection:text-paper">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(siteSchema) }} />
         <AnalyticsLoader />
         <a href="#main-content" className="sr-only absolute left-4 top-4 z-[100] rounded-full bg-ink px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-paper focus:not-sr-only">Skip to content</a>
         <div className="flex min-h-screen flex-col">
@@ -68,7 +72,7 @@ export default function RootLayout({
           </SiteChrome>
           <div id="main-content" className="flex flex-1 flex-col">{children}</div>
           <SiteChrome>
-            <SiteFooter />
+            <MarketingFooter />
           </SiteChrome>
         </div>
       </body>
