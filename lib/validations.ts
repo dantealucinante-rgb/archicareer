@@ -149,6 +149,7 @@ export const commentUpdateSchema = z.object({
 export const postCreateSchema = z.object({
     content: z.string().trim().max(1000, "Post text must be 1000 characters or less").nullable().optional(),
     image_url: z.string().url().nullable().optional(),
+    post_type: z.enum(["discussion", "question", "single_image", "image_gallery", "project_showcase"]).nullable().optional(),
 }).superRefine((value, context) => {
     if (!value.content?.trim() && !value.image_url) {
         context.addIssue({ code: "custom", message: "Add some text or an image to publish a post" });

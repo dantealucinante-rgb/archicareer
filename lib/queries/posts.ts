@@ -113,6 +113,7 @@ export async function createPost(raw: unknown): Promise<QueryResult<FeedPost>> {
         user_id: user.id,
         content: parsed.data.content?.trim() || null,
         image_url: parsed.data.image_url ?? null,
+        post_type: parsed.data.post_type ?? null,
     });
     if (error) {
         if (parsed.data.image_url) {

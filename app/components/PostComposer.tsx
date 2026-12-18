@@ -22,6 +22,7 @@ export default function PostComposer({ open, onClose, onCreated, author }: Props
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState("");
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [postType, setPostType] = useState<"discussion" | "question" | "single_image" | "image_gallery" | "project_showcase">("discussion");
     const [closing, setClosing] = useState(false);
     const [dragOffset, setDragOffset] = useState(0);
     const [dragClosing, setDragClosing] = useState(false);
@@ -152,7 +153,7 @@ export default function PostComposer({ open, onClose, onCreated, author }: Props
         setMessage("");
         const pendingId = optimisticPostId.current ?? `temp-${crypto.randomUUID()}`;
         optimisticPostId.current = pendingId;
-        if (author) onCreated({ id: pendingId, user_id: author.id, content: content.trim() || null, image_url: previewUrl, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), author, reaction_count: 0, comment_count: 0, user_reacted: false, client_status: "pending" });
+        if (author) onCreated({ id: pendingId, user_id: author.id, content: content.trim() || null, image_url: previewUrl, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), author, reaction_count: 0, comment_count: 0, user_reacted: false, post_type: postType, client_status: "pending" });
         let path = "";
         try {
             let imageUrl: string | null = null;
@@ -170,7 +171,7 @@ export default function PostComposer({ open, onClose, onCreated, author }: Props
                 path = payload.path;
             }
             setMessage("Publishing post…");
-            const response = await fetch("/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: content.trim() || null, image_url: imageUrl }) });
+            const response = await fetch("/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: content.trim() || null, image_url: imageUrl, post_type: postType }) });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) {
                 if (path) await createClient().storage.from("post-images").remove([path]);
@@ -180,10 +181,11 @@ export default function PostComposer({ open, onClose, onCreated, author }: Props
             optimisticPostId.current = null;
             setContent("");
             selectImage(null);
+            setPostType("discussion");
             setMessage("");
             requestClose(true);
         } catch (error) {
-            if (author) onCreated({ id: pendingId, user_id: author.id, content: content.trim() || null, image_url: previewUrl, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), author, reaction_count: 0, comment_count: 0, user_reacted: false, client_status: "failed" }, pendingId);
+            if (author) onCreated({ id: pendingId, user_id: author.id, content: content.trim() || null, image_url: previewUrl, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), author, reaction_count: 0, comment_count: 0, user_reacted: false, post_type: postType, client_status: "failed" }, pendingId);
             setMessage(error instanceof Error ? error.message : "Unable to publish post");
         } finally {
             setSaving(false);
@@ -214,6 +216,12 @@ export default function PostComposer({ open, onClose, onCreated, author }: Props
                     <textarea ref={textareaRef} value={content} onChange={(event) => { setContent(event.target.value); resizeTextarea(event.currentTarget); }} maxLength={1000} rows={4} className="min-h-36 w-full resize-none border-0 bg-transparent p-0 text-base leading-relaxed text-ink outline-none placeholder:text-graphite/65" placeholder="What’s happening in your world?" aria-label="Post content" />
                         {previewUrl && <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-warm-white"><NextImage src={previewUrl} alt="Selected post preview" fill unoptimized className="object-contain" /><button type="button" onClick={() => selectImage(null)} className="feedback-control absolute right-2 top-2 rounded-full bg-ink/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-widest text-paper">Remove</button></div>}
                         <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                            <select value={postType} onChange={(event) => setPostType(event.target.value as typeof postType)} className="feedback-control rounded-full border border-line bg-warm-white px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink" aria-label="Post category">
+                                <option value="discussion">Discussion</option>
+                                <option value="question">Question</option>
+                                <option value="project_showcase">Project</option>
+                                <option value="single_image">Images</option>
+                            </select>
                             <label className={`feedback-control inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 font-mono text-[10px] uppercase tracking-widest text-graphite hover:bg-sand hover:text-ink ${feedStyles.attachmentControl}`}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8" cy="9" r="1.5" /><path d="m4 18 5-5 3.5 3.5 2.5-2.5 5 4" strokeLinecap="round" strokeLinejoin="round" /></svg><span>{file ? "Change image" : "Image"}</span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={handleFileChange} /></label>
                             <div className="flex min-w-0 items-center gap-3"><p aria-live="polite" className={`min-w-0 text-right text-xs ${message ? "text-redline" : "text-graphite"}`}>{message}</p><button type="submit" disabled={!content.trim() && !file} className={`feedback-control shrink-0 rounded-full px-5 py-2.5 font-mono text-[10px] uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-50 ${feedStyles.publishButton}`}>{saving ? "Publishing…" : "Publish"}</button></div>
                         </div>
