@@ -2,7 +2,7 @@ import Link from "next/link";
 import BrandLogo from "./BrandLogo";
 import styles from "@/app/(marketing)/landing.module.css";
 
-export function MarketingHeader({ home = false, authenticated = false }: { home?: boolean; authenticated?: boolean }) {
+export function MarketingHeader({ home = false, authenticated = false, profile }: { home?: boolean; authenticated?: boolean; profile?: { slug?: string | null; avatar_url?: string | null; name?: string | null } | null }) {
 const sectionHref = (section: string) => home ? `#${section}` : `/#${section}`;
 
 return <header className={styles.publicHeader}>
@@ -14,12 +14,18 @@ return <header className={styles.publicHeader}>
 <Link href={sectionHref("opportunities")}>Opportunities</Link>
 <Link href={sectionHref("portfolios")}>Portfolios</Link>
 </nav>
-{!authenticated && (
+{authenticated && profile?.slug ? (
+<Link href={`/p/${profile.slug}`} className={styles.headerActions} aria-label="Your profile">
+<span style={{ width: 36, height: 36, borderRadius: "50%", overflow: "hidden", display: "inline-block", border: "2px solid var(--color-ink, #19191b)" }}>
+{profile.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+</span>
+</Link>
+) : !authenticated ? (
 <div className={styles.headerActions}>
 <Link href="/login" className={styles.signIn}>Sign in</Link>
 <Link href="/signup" className={`${styles.pillButton} ${styles.headerJoin}`}>Join</Link>
 </div>
-)}
+) : null}
 <details className={styles.mobileMenu}>
 <summary>Menu</summary>
 <nav aria-label="Mobile navigation">

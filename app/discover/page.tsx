@@ -6,7 +6,8 @@ import editorial from "@/app/components/editorial/editorial.module.css";
 import DiscoverExperience from "./DiscoverExperience";
 import styles from "./discover.module.css";
 import landingStyles from "@/app/(marketing)/landing.module.css";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, safeJsonLd } from "@/lib/seo";
+import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata({
   title: "Explore Architecture and Creative Projects",
@@ -16,10 +17,24 @@ export const metadata: Metadata = pageMetadata({
 
 export const dynamic = "force-dynamic";
 
+const discoverSchema = jsonLdGraph([
+  webPageNode({
+    path: "/discover",
+    name: "Explore Architecture and Creative Projects",
+    description: "Explore architecture projects, creative portfolios, and the professionals shaping the built environment.",
+    type: "CollectionPage",
+  }),
+  breadcrumbNode([
+    { name: "Home", path: "/" },
+    { name: "Discover", path: "/discover" },
+  ]),
+]);
+
 export default async function DiscoverPage() {
   const [{ data: currentProfile }, initialData] = await Promise.all([getCurrentProfile(), getDiscoverPageData()]);
   return <div className={landingStyles.landingPage}>
-    <MarketingHeader />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(discoverSchema) }} />
+    <MarketingHeader authenticated={Boolean(currentProfile)} profile={currentProfile} />
     <main id="main-content" className={editorial.page}>
       <div className={editorial.container}>
         <header className={styles.masthead}>
