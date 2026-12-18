@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addPortfolioItem, addPortfolioItemImages, deletePortfolioItem, deletePortfolioItemImage, isOwnedPortfolioImageUrl, removePortfolioImageFiles, reorderPortfolioItemImages, reorderPortfolioItems, updatePortfolioItem } from "@/lib/queries/portfolio";
+import { addPortfolioItem, addPortfolioItemImages, deletePortfolioItem, deletePortfolioItemImage, isOwnedPortfolioAssetUrl, portfolioAssetKind, removePortfolioImageFiles, reorderPortfolioItemImages, reorderPortfolioItems, updatePortfolioItem } from "@/lib/queries/portfolio";
 import { getCurrentProfile } from "@/lib/queries/profiles";
 import { verifyStoredAsset } from "@/lib/storage-validation";
 import { createClient } from "@/lib/supabase/server";
@@ -38,12 +38,14 @@ export async function POST(request: Request) {
             await deletePortfolioItem(result.data.id);
             return NextResponse.json({ error: "A project can contain at most 12 images" }, { status: 400 });
         }
-        if (images.some((imageUrl) => !isOwnedPortfolioImageUrl(imageUrl, profile.user_id))) {
+        if (images.some((imageUrl) => !isOwnedPortfolioAssetUrl(imageUrl, profile.user_id))) {
             await deletePortfolioItem(result.data.id);
-            return NextResponse.json({ error: "Portfolio images must be uploaded to the portfolio storage bucket" }, { status: 400 });
+            return NextResponse.json({ error: "Portfolio assets must be uploaded to the portfolio storage buckets" }, { status: 400 });
         }
         for (const imageUrl of images) {
-            if (!(await verifyStoredAsset(imageUrl, "portfolio-images", profile.user_id, "image"))) {
+            const assetKind = portfolioAssetKind(imageUrl);
+            const assetBucket = assetKind === "pdf" ? "portfolio-documents" : "portfolio-images";
+            if (!assetKind || !(await verifyStoredAsset(imageUrl, assetBucket, profile.user_id, assetKind))) {
                 await deletePortfolioItem(result.data.id);
                 await removePortfolioImageFiles(images);
                 return NextResponse.json({ error: "One or more portfolio images could not be verified" }, { status: 400 });
@@ -130,9 +132,9 @@ export async function PATCH(request: Request) {
         // Append images to a project that already exists.
         if (Array.isArray(imageUrls) && imageUrls.length > 0) {
             const images = imageUrls.filter((url: unknown): url is string => typeof url === "string");
-            if (images.some((imageUrl) => !isOwnedPortfolioImageUrl(imageUrl, profile.user_id))) {
+            if (images.some((imageUrl) => !isOwnedPortfolioAssetUrl(imageUrl, profile.user_id))) {
                 await removePortfolioImageFiles(images);
-                return NextResponse.json({ error: "Portfolio images must be uploaded to the portfolio storage bucket" }, { status: 400 });
+                return NextResponse.json({ error: "Portfolio assets must be uploaded to the portfolio storage buckets" }, { status: 400 });
             }
             const { count } = await supabase
                 .from("portfolio_item_images")
@@ -143,7 +145,9 @@ export async function PATCH(request: Request) {
                 return NextResponse.json({ error: "A project can contain at most 12 images" }, { status: 400 });
             }
             for (const imageUrl of images) {
-                if (!(await verifyStoredAsset(imageUrl, "portfolio-images", profile.user_id, "image"))) {
+                const kind = portfolioAssetKind(imageUrl);
+                const bucket = kind === "pdf" ? "portfolio-documents" : "portfolio-images";
+                if (!kind || !(await verifyStoredAsset(imageUrl, bucket, profile.user_id, kind))) {
                     await removePortfolioImageFiles(images);
                     return NextResponse.json({ error: "One or more portfolio images could not be verified" }, { status: 400 });
                 }

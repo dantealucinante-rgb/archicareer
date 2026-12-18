@@ -118,6 +118,8 @@ export async function POST(request: Request) {
             ...(has("instagram_url") ? { instagram_url: nullableUrl(body.instagram_url) } : {}),
             ...(has("personal_site_url") ? { personal_site_url: nullableUrl(body.personal_site_url) } : {}),
             ...(has("linkedin_url") ? { linkedin_url: nullableUrl(body.linkedin_url) } : {}),
+            ...(has("external_portfolio_url") ? { external_portfolio_url: nullableUrl(body.external_portfolio_url) } : {}),
+            ...(has("professional_title") ? { professional_title: nullableUrl(body.professional_title) } : {}),
             ...(has("avatar_url") ? { avatar_url: nullableUrl(body.avatar_url) } : {}),
             ...(has("search_indexable") && typeof body.search_indexable === "boolean" ? { search_indexable: body.search_indexable } : {}),
             ...(has("marketing_emails") && typeof body.marketing_emails === "boolean" ? { marketing_emails: body.marketing_emails } : {}),

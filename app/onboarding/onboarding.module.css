@@ -234,3 +234,22 @@
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* YOUR PORTFOLIO — onboarding portfolio question */
+.portfolioOptions { display: grid; gap: 18px; margin-top: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.portfolioOption { background: #fff; border: 2px solid var(--ink, #19191b); display: grid; gap: 10px; padding: 22px; align-content: start; }
+.portfolioOptionPrimary { background: #1769e8; border-color: #19191b; box-shadow: 6px 6px 0 #19191b; color: #fff; }
+.portfolioOptionLabel { margin: 0; font-family: var(--font-jetbrains-mono), monospace; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+.portfolioOption h3 { margin: 0; font-family: var(--font-plus-jakarta-sans), sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.portfolioOptionCopy { margin: 0; font-size: 14px; line-height: 1.5; opacity: .85; }
+.portfolioField { display: grid; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.portfolioField input { background: #fff; border: 2px solid #19191b; color: #19191b; font: inherit; font-size: 15px; font-weight: 500; letter-spacing: 0; padding: 10px 12px; width: 100%; }
+.portfolioField input:focus-visible { outline: 3px solid #1769e8; outline-offset: 1px; }
+.portfolioOptionActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.portfolioPrimaryButton, .portfolioSecondaryButton, .portfolioTextButton { cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 10px 18px; border: 2px solid #19191b; }
+.portfolioPrimaryButton { background: #fff; color: #19191b; box-shadow: 4px 4px 0 #19191b; }
+.portfolioSecondaryButton { background: #19191b; color: #fff; }
+.portfolioTextButton { background: transparent; border-color: transparent; text-decoration: underline; padding-inline: 6px; }
+.portfolioPrimaryButton:disabled, .portfolioSecondaryButton:disabled, .portfolioTextButton:disabled { cursor: not-allowed; opacity: .55; }
+.portfolioSaved { margin: 0; font-size: 13px; font-weight: 600; }
+@media (max-width: 760px) { .portfolioOptions { grid-template-columns: 1fr; } }

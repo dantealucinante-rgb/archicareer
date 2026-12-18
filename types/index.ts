@@ -90,6 +90,8 @@ export interface Profile {
     instagram_url: string | null;
     personal_site_url: string | null;
     linkedin_url: string | null;
+    external_portfolio_url: string | null;
+    professional_title: string | null;
     avatar_url: string | null;
     details: ProfileDetails;
     marketing_emails: boolean;
@@ -125,6 +127,28 @@ export interface PortfolioItemImage {
     image_url: string;
     display_order: number;
     created_at: string;
+    /** "image" renders inline; "document" (PDF) renders as a link chip. */
+    kind?: "image" | "document";
+}
+
+export type PortfolioTemplateId = "editorial" | "studio" | "minimal" | "experimental" | "professional" | "archive";
+
+export interface PortfolioSectionVisibility {
+    projects: boolean;
+    about: boolean;
+    posts: boolean;
+    contact: boolean;
+}
+
+/** Presentation record for the profile's portfolio; one row per profile. */
+export interface PortfolioSettings {
+    profile_id: string;
+    template: PortfolioTemplateId;
+    published: boolean;
+    published_at: string | null;
+    accent_color: string | null;
+    section_visibility: PortfolioSectionVisibility;
+    typography: Record<string, unknown>;
 }
 
 export interface JobListing {

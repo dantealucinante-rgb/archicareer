@@ -6,7 +6,8 @@ import { cache } from "react";
 
 const PORTFOLIO_COLS =
     "id, profile_id, title, description, category, project_type, role, team_contribution, software_used, year, status, location, process_note, is_published, display_order, created_at, updated_at";
-const IMAGE_COLS = "id, portfolio_item_id, image_url, display_order, created_at";
+const IMAGE_COLS = "id, portfolio_item_id, image_url, display_order, created_at, kind";
+const ASSET_BUCKETS = new Set(["portfolio-images", "portfolio-documents"]);
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 function storageObjectFromPublicUrl(imageUrl: string): { bucket: string; path: string } | null {
@@ -41,13 +42,37 @@ export function isOwnedPortfolioImageUrl(imageUrl: string, userId: string): bool
     return object?.path.split("/")[0] === userId;
 }
 
+/** True for any portfolio asset: images or project documents (PDFs). */
+export function isPortfolioAssetUrl(assetUrl: string): boolean {
+    if (isPortfolioImageUrl(assetUrl)) return true;
+    try {
+        const object = storageObjectFromPublicUrl(assetUrl);
+        return !!object && ASSET_BUCKETS.has(object.bucket) && object.path.length > 0;
+    } catch {
+        return false;
+    }
+}
+
+export function isOwnedPortfolioAssetUrl(assetUrl: string, userId: string): boolean {
+    if (!isPortfolioAssetUrl(assetUrl)) return false;
+    const object = storageObjectFromPublicUrl(assetUrl);
+    return object?.path.split("/")[0] === userId;
+}
+
+/** Content kind used to verify an uploaded portfolio asset. */
+export function portfolioAssetKind(assetUrl: string): "image" | "pdf" | null {
+    const object = storageObjectFromPublicUrl(assetUrl);
+    if (!object || !ASSET_BUCKETS.has(object.bucket)) return null;
+    return object.bucket === "portfolio-documents" ? "pdf" : "image";
+}
+
 export async function removePortfolioImageFiles(imageUrls: string[]): Promise<boolean> {
     if (imageUrls.length === 0) return true;
     const supabase = createAdminClient();
     const byBucket = new Map<string, string[]>();
     for (const imageUrl of imageUrls) {
         const object = storageObjectFromPublicUrl(imageUrl);
-        if (!object || object.bucket !== "portfolio-images") continue;
+        if (!object || !ASSET_BUCKETS.has(object.bucket)) continue;
         byBucket.set(object.bucket, [...(byBucket.get(object.bucket) ?? []), object.path]);
     }
     const results = await Promise.all([...byBucket.entries()].map(([bucket, paths]) => supabase.storage.from(bucket).remove(paths)));
@@ -290,8 +315,8 @@ export async function addPortfolioItemImages(
     imageUrls: string[]
 ): Promise<QueryResult<PortfolioItemImage[]>> {
     try {
-        if (imageUrls.some((imageUrl) => !isPortfolioImageUrl(imageUrl))) {
-            return { data: null, error: new Error("Portfolio images must be uploaded to the portfolio storage bucket") };
+        if (imageUrls.some((imageUrl) => !isPortfolioAssetUrl(imageUrl))) {
+            return { data: null, error: new Error("Portfolio assets must be uploaded to the portfolio storage buckets") };
         }
         const sessionClient = await createClient();
         const { data: { user }, error: authError } = await sessionClient.auth.getUser();
@@ -325,7 +350,12 @@ export async function addPortfolioItemImages(
         if (existingError) return { data: null, error: new Error(existingError.message) };
         const startOrder = (existing?.[0]?.display_order ?? -1) + 1;
 
-        const rows = imageUrls.map((image_url, index) => ({ portfolio_item_id: portfolioItemId, image_url, display_order: startOrder + index }));
+        const rows = imageUrls.map((image_url, index) => ({
+            portfolio_item_id: portfolioItemId,
+            image_url,
+            display_order: startOrder + index,
+            kind: isPortfolioImageUrl(image_url) ? "image" : "document",
+        }));
 
         const { data, error } = await supabase
             .from("portfolio_item_images")

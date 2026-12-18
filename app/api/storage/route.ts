@@ -9,6 +9,7 @@ const config = {
     "post-images": { kind: "image" as const, maxBytes: 3 * 1024 * 1024, types: new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]) },
     avatars: { kind: "image" as const, maxBytes: 2 * 1024 * 1024, types: new Set(["image/jpeg", "image/png", "image/webp"]) },
     "cv-documents": { kind: "pdf" as const, maxBytes: 5 * 1024 * 1024, types: new Set(["application/pdf"]) },
+    "portfolio-documents": { kind: "pdf" as const, maxBytes: 5 * 1024 * 1024, types: new Set(["application/pdf"]) },
 } as const;
 
 export async function POST(request: Request) {
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
         if (limitError) return NextResponse.json({ error: "Unable to verify upload limit" }, { status: 500 });
         if (!allowed) return NextResponse.json({ error: "Upload limit reached. Try again later." }, { status: 429 });
 
-        const extension = bucket === "cv-documents" ? "pdf" : file.type.split("/")[1].replace("jpeg", "jpg");
+        const extension = rules.kind === "pdf" ? "pdf" : file.type.split("/")[1].replace("jpeg", "jpg");
         const path = `${profile.user_id}/${crypto.randomUUID()}.${extension}`;
         const admin = createAdminClient();
         const { error: uploadError } = await admin.storage.from(bucket).upload(path, bytes, { contentType: file.type, upsert: false });

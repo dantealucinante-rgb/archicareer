@@ -58,6 +58,8 @@ export const profileUpdateSchema = z.object({
     instagram_url: httpUrl("Instagram must be a valid URL").nullable().optional(),
     personal_site_url: httpUrl("Personal site must be a valid URL").nullable().optional(),
     linkedin_url: httpUrl("LinkedIn must be a valid URL").nullable().optional(),
+    external_portfolio_url: httpUrl("Portfolio link must be a valid URL").nullable().optional(),
+    professional_title: z.string().trim().min(2).max(120).nullable().optional(),
     avatar_url: httpUrl("Avatar must be a valid URL").nullable().optional(),
     details: profileDetailsSchema.optional(),
     marketing_emails: z.boolean().optional(),

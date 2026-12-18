@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import ProjectEditor from "@/app/(dashboard)/profile/projects/ProjectEditor";
 import type { AccountType, PortfolioItem } from "@/types";
 import OnboardingConnectionsStep from "./OnboardingConnectionsStep";
 import OnboardingIdentityStep from "./OnboardingIdentityStep";
+import OnboardingPortfolioStep from "./OnboardingPortfolioStep";
 import OnboardingProgress from "./OnboardingProgress";
 import OnboardingStepVisual from "./OnboardingStepVisual";
 import OnboardingWelcomeStep from "./OnboardingWelcomeStep";
@@ -14,7 +14,7 @@ import styles from "./onboarding.module.css";
 
 type Props = {
     accountType: AccountType;
-    profile: { id: string; user_id: string; name: string; slug: string; role: "student" | "architect" | "firm"; school_or_firm: string | null; bio: string | null; location: string | null; personal_site_url: string | null; avatar_url: string | null };
+    profile: { id: string; user_id: string; name: string; slug: string; role: "student" | "architect" | "firm"; school_or_firm: string | null; bio: string | null; location: string | null; personal_site_url: string | null; avatar_url: string | null; external_portfolio_url?: string | null; professional_title?: string | null };
     onboarding: { step: number; data: unknown; skippedSteps: string[]; interests: string[]; interestOther: string };
     registrationDetails: unknown;
     initialProjects: PortfolioItem[];
@@ -37,7 +37,7 @@ export default function OnboardingExperience({ accountType, profile, onboarding,
     const interestOther = onboarding.interestOther;
     const [profileName, setProfileName] = useState(profile.name);
     const [photoUrl, setPhotoUrl] = useState(profile.avatar_url);
-    const [projectItems, setProjectItems] = useState(initialProjects);
+    const [projectItems] = useState(initialProjects);
     const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
     const [errorMessage, setErrorMessage] = useState("");
     const [photoBusy, setPhotoBusy] = useState(false);
@@ -76,9 +76,6 @@ export default function OnboardingExperience({ accountType, profile, onboarding,
         return () => window.clearTimeout(timer);
     }, [draft, interestOther, interests, patchProgress, step]);
 
-    const projectItemAdded = useCallback((item: PortfolioItem | null) => {
-        if (item) setProjectItems((current) => [...current, item]);
-    }, []);
     const currentIndex = Math.max(0, stages.findIndex((stage) => stage.id === step));
     const displayName = (accountType === "student" || accountType === "professional")
         ? `${draft.first_name.trim()} ${draft.last_name.trim()}`.trim()
@@ -201,9 +198,13 @@ export default function OnboardingExperience({ accountType, profile, onboarding,
                     <OnboardingStepVisual accountType={accountType} stage={visualStage} />
                     <section className={styles.stepContent} aria-live="polite">
                         {step === 1 && <OnboardingIdentityStep accountType={accountType} draft={draft} onChange={updateDraft} photoUrl={photoUrl} onPhotoChange={setPhotoUrl} onPhotoBusyChange={setPhotoBusy} />}
-                        {step === 3 && <div className={styles.projectContent}><div className={styles.sectionHeading}><p className={styles.sectionKicker}>YOUR FIRST PROJECT · OPTIONAL</p><h2>LET YOUR WORK SPEAK.</h2><p>Your projects deserve to be seen. Start building your portfolio by sharing a project you’re proud of.</p></div><ProjectEditor profileId={profile.id} onSaved={projectItemAdded} onCancel={null} submitLabel="Add project" />
-                            <p className={styles.projectLater}>You can skip this step and add projects to your profile whenever you’re ready.</p>
-                        </div>}
+                        {step === 3 && <OnboardingPortfolioStep
+                            externalPortfolioUrl={profile.external_portfolio_url ?? null}
+                            professionalTitle={profile.professional_title ?? null}
+                            projectCount={projectItems.length}
+                            onContinue={continueStep}
+                            busy={busy}
+                        />}
                         {step === 4 && <OnboardingConnectionsStep />}
                     </section>
                 </div>}

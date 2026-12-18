@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentProfile, getProfileBySlug } from "@/lib/queries/profiles";
 import { getPortfolioItemsForProfile } from "@/lib/queries/portfolio";
+import { getPortfolioSettingsForOwner, getPublishedPortfolioSettings } from "@/lib/queries/portfolio-settings";
+import { buildPortfolioDocument } from "@/lib/portfolio/document";
+import PortfolioDocumentView from "@/app/components/portfolio-templates/PortfolioDocument";
 import { getPostsForProfile } from "@/lib/queries/posts";
 import { getFollowCounts, getFollowState, getProfileOwnerUserId } from "@/lib/queries/follows";
 import { getEngagementSummaries } from "@/lib/queries/engagement";
@@ -31,18 +34,38 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return pageMetadata({ title, description, path: `/p/${profile.slug}`, image, imageAlt: image ? `${profile.name}'s public portfolio work` : undefined, type: "profile" });
 }
 
-export default async function PublicProfilePage({ params }: PageProps) {
+export default async function PublicProfilePage({ params, searchParams }: PageProps & { searchParams: Promise<{ preview?: string }> }) {
   const { slug } = await params;
+  const query = await searchParams;
   if (!slug) notFound();
   const { data: profile } = await getProfileBySlug(slug);
   if (!profile) notFound();
 
-  const [projectResult, postResult, currentResult, profileOwnerId] = await Promise.all([
-    getPortfolioItemsForProfile(profile.id, 12, 0),
+  const [projectResult, postResult, currentResult, profileOwnerId, publishedSettings] = await Promise.all([
+    getPortfolioItemsForProfile(profile.id, 24, 0),
     getPostsForProfile(profile.id, 12),
     getCurrentProfile(),
     getProfileOwnerUserId(profile.id),
+    getPublishedPortfolioSettings(profile.id),
   ]);
+  const isOwnerEarly = currentResult.data?.id === profile.id;
+  // Owners can preview their designed portfolio (?preview=1) before publishing;
+  // visitors only ever see it once it is explicitly published.
+  const ownerPreview = isOwnerEarly && query.preview === "1";
+  const settings = ownerPreview ? await getPortfolioSettingsForOwner(profile.id) : publishedSettings;
+  if (settings && (publishedSettings || ownerPreview)) {
+    const document = buildPortfolioDocument({ profile, projects: projectResult.data ?? [], settings, isOwner: isOwnerEarly });
+    return <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        name: `${profile.name} | Architecture Portfolio`,
+        url: absoluteUrl(`/p/${profile.slug}`),
+        mainEntity: { "@type": "Person", name: profile.name, description: profile.bio ?? undefined, image: profile.avatar_url ?? undefined },
+      }) }} />
+      <PortfolioDocumentView data={document} showChrome />
+    </>;
+  }
   const projects = projectResult.data ?? [];
   const posts = postResult.data ?? [];
   const currentProfile = currentResult.data;

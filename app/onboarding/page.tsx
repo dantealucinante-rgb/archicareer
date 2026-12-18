@@ -58,7 +58,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
     return <OnboardingExperience
         accountType={profile.account_type}
-        profile={{ id: profile.id, user_id: profile.user_id, name: profile.name, slug: profile.slug, role: profile.role, school_or_firm: profile.school_or_firm, bio: profile.bio, location: profile.location, personal_site_url: profile.personal_site_url, avatar_url: profile.avatar_url }}
+        profile={{ id: profile.id, user_id: profile.user_id, name: profile.name, slug: profile.slug, role: profile.role, school_or_firm: profile.school_or_firm, bio: profile.bio, location: profile.location, personal_site_url: profile.personal_site_url, avatar_url: profile.avatar_url, external_portfolio_url: profile.external_portfolio_url, professional_title: profile.professional_title }}
         onboarding={{ step: currentStep, data: onboarding.data.onboarding_data, skippedSteps: onboarding.data.onboarding_skipped_steps, interests: selectedInterests, interestOther: onboarding.data.professional_interest_other || context.interestOther }}
         registrationDetails={context.registrationDetails}
         initialProjects={projects.data ?? []}
