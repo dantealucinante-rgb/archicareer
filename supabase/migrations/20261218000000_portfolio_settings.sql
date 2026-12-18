@@ -79,7 +79,7 @@ CREATE POLICY "Allow authenticated owner to insert portfolio documents"
 
 CREATE POLICY "Allow authenticated owner to delete portfolio documents"
   ON storage.objects FOR DELETE TO authenticated
-  WITH CHECK (
+  USING (
     bucket_id = 'portfolio-documents'
     AND auth.uid()::text = (storage.foldername(name))[1]
   );
