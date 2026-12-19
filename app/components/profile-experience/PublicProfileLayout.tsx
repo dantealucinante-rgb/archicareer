@@ -1,7 +1,6 @@
 import FollowButton from "@/app/components/FollowButton";
 import Pill from "@/app/components/editorial/Pill";
 import editorial from "@/app/components/editorial/editorial.module.css";
-import { MarketingFooter } from "@/app/components/MarketingChrome";
 import type { PublicProfilePageData } from "./ProfilePageData";
 import ProfileAbout, { hasAboutContent } from "./ProfileAbout";
 import ProfileContact from "./ProfileContact";
@@ -31,7 +30,6 @@ const showPortfolio = data.isOwner || Boolean(data.portfolioSettings?.published)
     const sections: ProfileSection[] = [
         { id: "overview", label: "Overview" },
         { id: "projects", label: "Projects" },
-        ...(showPortfolio ? [{ id: "portfolio", label: "Portfolio" }] : []),
         ...(showAbout ? [{ id: "about", label: "About" }] : []),
         ...(showContact ? [{ id: "contact", label: "Contact" }] : []),
     ];
@@ -105,20 +103,7 @@ const showPortfolio = data.isOwner || Boolean(data.portfolioSettings?.published)
                     />
                 </section>
 
-                {showPortfolio && <section id="portfolio" className={styles.section}>
-                    <SectionHeading
-                        eyebrow="Portfolio"
-                        title="Portfolio design"
-                        note={data.isOwner ? "Pick a template, sections and colours. Changes save immediately." : undefined}
-                        action={data.isOwner ? <Pill href="/portfolio" size="small" variant="quiet">Portfolio hub</Pill> : undefined}
-                    />
-                    <ProfilePortfolio
-                        slug={profile.slug}
-                        settings={data.portfolioSettings}
-                        isOwner={data.isOwner}
-                        projectCount={data.projectCount}
-                    />
-                </section>}
+
 
                 {showAbout && <ProfileAbout profile={profile} isOwner={data.isOwner} />}
                 {showContact && <ProfileContact profile={profile} links={links} isOwner={data.isOwner} messageHref={messageHref} />}
@@ -127,6 +112,5 @@ const showPortfolio = data.isOwner || Boolean(data.portfolioSettings?.published)
             </div>
         </main>
 
-        <MarketingFooter />
     </div>;
 }
