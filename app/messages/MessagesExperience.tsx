@@ -133,7 +133,9 @@ export default function MessagesExperience({ currentUserId, conversations, activ
                         rows={2}
                         disabled={sending}
                     />
-                    <button type="submit" className={styles.sendButton} disabled={sending || !body.trim()}>{sending ? "Sending…" : "Send"}</button>
+                    <button type="submit" className={styles.sendButton} disabled={sending || !body.trim()} aria-label="Send message">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/></svg>
+                    </button>
                 </form>
                 {error && <p role="alert" className={styles.error}>{error}</p>}
             </div>
