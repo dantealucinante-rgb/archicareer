@@ -76,8 +76,6 @@ const showPortfolio = data.isOwner || Boolean(data.portfolioSettings?.published)
                 </ProfileHero>
             </div>
 
-            <ProfileSectionNavigation sections={sections} />
-
             <div className={editorial.container}>
                 <ProfileOverview
                     profile={profile}
@@ -105,8 +103,6 @@ const showPortfolio = data.isOwner || Boolean(data.portfolioSettings?.published)
 
 
 
-                {showAbout && <ProfileAbout profile={profile} isOwner={data.isOwner} />}
-                {showContact && <ProfileContact profile={profile} links={links} isOwner={data.isOwner} messageHref={messageHref} />}
 
                 <PostsSection data={data} />
             </div>
