@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 const focusedRoutes = [
     "/login",
+    "/messages",
     "/signup",
     "/join",
     "/reset-password",
