@@ -9,6 +9,7 @@ import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data"
 import { createPublicClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import { MarketingHeader } from "@/app/components/MarketingChrome";
+import { formatCommunityDate } from "@/lib/date-format";
 import JobFilterForm from "@/app/components/jobs/JobFilterForm";
 import styles from "@/app/(marketing)/landing.module.css";
 
@@ -142,15 +143,17 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
              {avatarUrl ? <Image src={avatarUrl} alt="" width={44} height={44} className="object-cover" /> : <span className={styles.jobLogoFallback}>{firmInitials(job.firm_name)}</span>}
             </div>
             <div className={styles.jobTitle}>
-             <Link href={`/jobs/${job.id}`} className="text-ink font-display text-lg font-semibold leading-none hover:text-blue">{job.title}</Link>
-             <p className="font-mono text-[10px] uppercase tracking-widest text-graphite">{job.firm_name}</p>
+             <p className="font-mono text-[10px] uppercase tracking-widest text-graphite">{job.firm_name} · {job.type}</p>
+             <Link href={`/jobs/${job.id}`} className="text-ink font-display text-lg font-semibold leading-tight hover:text-blue">{job.title}</Link>
+             {job.description && <p className="mt-1 text-sm text-graphite line-clamp-2">{job.description}</p>}
             </div>
             <p className={styles.jobMeta}>
              <span>{job.location}</span>
-             <span>{job.type} · {payLabel(job.pay_type)}</span>
+             <span>{payLabel(job.pay_type)}</span>
              <span className={styles.jobApplied}>{formatApplicantCount(count)}</span>
+             <span className="text-graphite">{formatCommunityDate(job.created_at)}</span>
             </p>
-            <Link href={`/jobs/${job.id}`} className={`${styles.jobAction} ${styles.jobBrowse}`}>View opportunity</Link>
+            <Link href={`/jobs/${job.id}`} className={`${styles.jobAction} ${styles.jobBrowse}`}>View</Link>
            </article>
           );
          })}
