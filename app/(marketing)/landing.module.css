@@ -431,3 +431,15 @@ text-decoration: none;
 @media (prefers-reduced-motion: reduce) {
 .landingPage *, .landingPage *::before, .landingPage *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.jobFilterMobileBtn { display: none; }
+.jobFilterDrawer { position: fixed; inset: 0; z-index: 60; background: rgb(25 25 27 / 40%); }
+.jobFilterDrawerPanel { position: absolute; bottom: 0; left: 0; right: 0; background: var(--paper); border-top: var(--stroke); border-radius: 20px 20px 0 0; padding: 16px; max-height: 80vh; overflow-y: auto; }
+.jobFilterDrawerHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.jobFilterDrawerForm { display: grid; gap: 10px; }
+.jobFilterDrawerActions { display: flex; gap: 10px; justify-content: flex-end; }
+
+@media (max-width: 767px) {
+  .jobFilterBar { display: none; }
+  .jobFilterMobileBtn { display: inline-flex; min-height: 44px; padding: 0 18px; border: var(--stroke); border-radius: 999px; background: var(--orange); font-size: 14px; font-weight: 700; }
+}
