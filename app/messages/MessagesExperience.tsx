@@ -63,17 +63,7 @@ export default function MessagesExperience({ currentUserId, conversations, activ
     if (activePerson && activeUserId) {
         return (
             <div className={styles.threadFull}>
-                <header className={styles.threadHeader}>
-                    <Link href="/messages" className={styles.backButton} aria-label="Back to conversations">←</Link>
-                    <Link href={`/p/${activePerson.slug}`} className={styles.threadPerson}>
-                        {activePerson.avatar_url ? <ProfileAvatar profile={activePerson} size={40} className="rounded-full object-cover" /> : <span className={styles.initials}>{initials(activePerson.name)}</span>}
-                        <span>
-                            <strong>{activePerson.name}</strong>
-                            <small>{roleLabel(activePerson.role)}</small>
-                        </span>
-                    </Link>
-                    <Link href={`/p/${activePerson.slug}`} className={styles.profileLink}>View profile</Link>
-                </header>
+                <Link href="/messages" className={styles.backButton} aria-label="Back to conversations">←</Link>
 
                 <div className={styles.threadScroll}>
                     {messages.length === 0
