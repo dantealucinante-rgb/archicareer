@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Profile } from "@/types";
@@ -66,6 +66,8 @@ function MobileBottomNav({ pathname, onOpenComposer }: { pathname: string; onOpe
 
 export default function MobileAppHeader({ authenticated, profile }: MobileAppHeaderProps) {
     const pathname = usePathname();
+const searchParams = useSearchParams();
+const isThread = pathname === "/messages" && Boolean(searchParams.get("with"));
     const showProfileMenu = isProfileRoute(pathname);
     const showMobileMenu = showProfileMenu || pathname === "/pricing";
     const showAppChrome = authenticated && (isAppRoute(pathname) || showProfileMenu);
@@ -106,7 +108,7 @@ export default function MobileAppHeader({ authenticated, profile }: MobileAppHea
                 {showMobileMenu && <MobileNav authenticated={authenticated} profile={profile} />}
             </div>
             {profile && <PostComposer open={composerOpen} onClose={closeComposer} onCreated={addPostToFeed} author={{ id: profile.id, name: profile.name, slug: profile.slug, role: profile.role, location: profile.location, avatar_url: profile.avatar_url }} />}
-            {pathname !== "/messages" && typeof document !== "undefined" && createPortal(<MobileBottomNav pathname={pathname} onOpenComposer={openComposer} />, document.body)}
+            {(!isThread) && typeof document !== "undefined" && createPortal(<MobileBottomNav pathname={pathname} onOpenComposer={openComposer} />, document.body)}
         </>
     );
 }
