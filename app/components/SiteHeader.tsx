@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import AccountMenu from "./AccountMenu";
 import PrimaryNav from "./PrimaryNav";
@@ -98,7 +98,9 @@ export default function SiteHeader() {
                     )}
                 </div>
             </div>
-            <MobileAppHeader authenticated={authenticated} profile={profile} />
+            <Suspense fallback={null}>
+                <MobileAppHeader authenticated={authenticated} profile={profile} />
+            </Suspense>
         </header>
     );
 }

@@ -167,7 +167,7 @@ export default function PortfolioEditor({ profile, initialItems, initialSettings
                         <PortfolioDocumentView data={document} showChrome />
                     </div>
                     <div className={styles.navRow}>
-                        <Pill variant="quiet" onClick={() => window.open(`/p/${profile.slug}?preview=1`, "_blank", "noopener")}>
+                        <Pill variant="quiet" onClick={() => window.open(`/p/${profile.slug}/portfolio`, "_blank", "noopener")}>
                             Print / save as PDF
                         </Pill>
                         <span className={styles.note}>Opens the designed portfolio — use your browser’s “Save as PDF”.</span>
