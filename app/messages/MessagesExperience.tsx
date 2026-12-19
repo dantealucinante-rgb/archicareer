@@ -63,7 +63,7 @@ export default function MessagesExperience({ currentUserId, conversations, activ
     if (activePerson && activeUserId) {
         return (
             <div className={styles.threadFull}>
-                <Link href="/messages" className={styles.backButton} aria-label="Back to conversations">←</Link>
+                <Link href="/messages" className={styles.backButton} aria-label="Back to conversations"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg></Link>
 
                 <div className={styles.threadScroll}>
                     {messages.length === 0
