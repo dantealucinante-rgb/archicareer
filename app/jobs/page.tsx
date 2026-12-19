@@ -8,7 +8,7 @@ import { absoluteUrl, pageMetadata, safeJsonLd } from "@/lib/seo";
 import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/structured-data";
 import { createPublicClient } from "@/lib/supabase/server";
 import Image from "next/image";
-import { MarketingFooter, MarketingHeader } from "@/app/components/MarketingChrome";
+import { MarketingHeader } from "@/app/components/MarketingChrome";
 import JobFilterForm from "@/app/components/jobs/JobFilterForm";
 import styles from "@/app/(marketing)/landing.module.css";
 
@@ -106,8 +106,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
     <main id="home" className="min-h-screen bg-paper text-ink font-sans selection:bg-redline selection:text-paper pb-16 sm:pb-0">
      <div className={styles.opportunities}>
       <div className={styles.opportunityHeading}>
-       <h1 id="opportunities-title">Find your next opportunity.</h1>
-       <p>The jobs board brings roles and internships from studios and organisations into one place. Check the live listings below.</p>
+       <h1 id="opportunities-title">Jobs</h1>
       </div>
 
       <JobFilterForm
@@ -169,7 +168,6 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
       </div>
      </div>
 
-     <MarketingFooter />
     </main>
    </div>
   </>
