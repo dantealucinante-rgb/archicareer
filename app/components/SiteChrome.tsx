@@ -20,7 +20,7 @@ const focusedRoutes = [
 
 export default function SiteChrome({ children }: { children: ReactNode }) {
     const pathname = usePathname();
-    const isFocusedRoute = focusedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+    const isFocusedRoute = focusedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`)) || pathname.startsWith("/p/");
 
     return isFocusedRoute ? null : children;
 }
