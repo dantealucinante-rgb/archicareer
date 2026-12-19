@@ -66,7 +66,7 @@ export default function MessagesExperience({ currentUserId, conversations, activ
                 <header className={styles.threadHeader}>
                     <Link href="/messages" className={styles.backButton} aria-label="Back to conversations">←</Link>
                     <Link href={`/p/${activePerson.slug}`} className={styles.threadPerson}>
-                        {activePerson.avatar_url ? <ProfileAvatar profile={activePerson} size={40} /> : <span className={styles.initials}>{initials(activePerson.name)}</span>}
+                        {activePerson.avatar_url ? <ProfileAvatar profile={activePerson} size={40} className="rounded-full object-cover" /> : <span className={styles.initials}>{initials(activePerson.name)}</span>}
                         <span>
                             <strong>{activePerson.name}</strong>
                             <small>{roleLabel(activePerson.role)}</small>
@@ -163,7 +163,7 @@ export default function MessagesExperience({ currentUserId, conversations, activ
                             <Link href={`/messages?with=${conversation.userId}`} className={styles.listItem}>
                                 <span className={styles.listAvatar}>
                                     {conversation.person?.avatar_url
-                                        ? <ProfileAvatar profile={conversation.person} size={44} />
+                                        ? <ProfileAvatar profile={conversation.person} size={44} className="rounded-full object-cover" />
                                         : <span className={styles.initials}>{initials(name)}</span>}
                                 </span>
                                 <span className={styles.listBody}>

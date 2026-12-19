@@ -106,7 +106,7 @@ export default function MobileAppHeader({ authenticated, profile }: MobileAppHea
                 {showMobileMenu && <MobileNav authenticated={authenticated} profile={profile} />}
             </div>
             {profile && <PostComposer open={composerOpen} onClose={closeComposer} onCreated={addPostToFeed} author={{ id: profile.id, name: profile.name, slug: profile.slug, role: profile.role, location: profile.location, avatar_url: profile.avatar_url }} />}
-            {typeof document !== "undefined" && createPortal(<MobileBottomNav pathname={pathname} onOpenComposer={openComposer} />, document.body)}
+            {pathname !== "/messages" && typeof document !== "undefined" && createPortal(<MobileBottomNav pathname={pathname} onOpenComposer={openComposer} />, document.body)}
         </>
     );
 }
