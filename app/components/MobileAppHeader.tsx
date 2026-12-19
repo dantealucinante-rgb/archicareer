@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Profile } from "@/types";
@@ -66,8 +66,7 @@ function MobileBottomNav({ pathname, onOpenComposer }: { pathname: string; onOpe
 
 export default function MobileAppHeader({ authenticated, profile }: MobileAppHeaderProps) {
     const pathname = usePathname();
-const searchParams = useSearchParams();
-const isThread = pathname === "/messages" && Boolean(searchParams.get("with"));
+const isThread = pathname === "/messages" && typeof window !== "undefined" && Boolean(new URLSearchParams(window.location.search).get("with"));
     const showProfileMenu = isProfileRoute(pathname);
     const showMobileMenu = showProfileMenu || pathname === "/pricing";
     const showAppChrome = authenticated && (isAppRoute(pathname) || showProfileMenu);
