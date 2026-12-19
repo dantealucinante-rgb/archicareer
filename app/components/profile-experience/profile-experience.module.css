@@ -228,9 +228,7 @@
 /* ---------- Section navigation ---------- */
 
 .nav {
-    position: sticky;
-    top: var(--site-header-height, 72px);
-    z-index: 12;
+    position: static;
     background: var(--paper);
     border-block: var(--rule);
 }
